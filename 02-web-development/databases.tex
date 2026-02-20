@@ -1,0 +1,154 @@
+\chapter{Databases}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Why Databases?}]
+Applications need to \keyterm{persist} data---store it so it survives restarts,
+crashes, and deployments. A \keyterm{database} is a system optimized for storing,
+retrieving, and querying structured data efficiently and reliably.
+\end{concept}
+
+\section{Relational Databases (SQL)}
+
+\begin{concept}
+\keyterm{Relational databases} store data in \textbf{tables} with rows and columns,
+linked by \textbf{relationships} (foreign keys). They enforce structure through a
+\textbf{schema} (predefined column types and constraints).
+
+\keyterm{SQL} (Structured Query Language) is the universal language for querying them.
+
+Major relational databases: \textbf{PostgreSQL} (feature-rich, the default choice),
+MySQL/MariaDB, SQLite (embedded, great for prototyping).
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}SQL Essentials}]
+\begin{lstlisting}[language=SQL]
+-- Create a table
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Insert data
+INSERT INTO users (name, email)
+VALUES ('Andres', 'andres@example.com');
+
+-- Query data
+SELECT name, email FROM users WHERE id = 1;
+
+-- Filter and sort
+SELECT * FROM users
+WHERE created_at > '2025-01-01'
+ORDER BY name ASC
+LIMIT 10;
+
+-- Join tables (relational queries)
+SELECT u.name, o.total
+FROM users u
+JOIN orders o ON o.user_id = u.id
+WHERE o.total > 100;
+
+-- Aggregate
+SELECT COUNT(*), AVG(total)
+FROM orders
+GROUP BY user_id;
+
+-- Update
+UPDATE users SET name = 'Andres T.' WHERE id = 1;
+
+-- Delete
+DELETE FROM users WHERE id = 1;
+\end{lstlisting}
+\end{practical}
+
+\section{NoSQL Databases}
+
+\begin{concept}
+\keyterm{NoSQL} (``Not Only SQL'') databases trade relational structure for flexibility or performance:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Type} & \textbf{Examples} & \textbf{Best For} \\
+\midrule
+Document     & MongoDB, Firestore  & Flexible schemas, JSON-like data, rapid prototyping \\
+Key-Value    & Redis, DynamoDB     & Caching, sessions, simple lookups (extremely fast) \\
+Column-Family & Cassandra, ScyllaDB & Massive scale writes, time-series data \\
+Graph        & Neo4j, Amazon Neptune & Relationships are the data (social networks, recommendations) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\section{SQL vs.\ NoSQL Decision}
+
+\begin{versus}{SQL (Relational)}{NoSQL (Non-Relational)}
+  Fixed schema, strong consistency &
+  Flexible schema, eventual consistency \\
+  Complex queries and joins &
+  Simple queries, denormalized data \\
+  ACID transactions guaranteed &
+  BASE model (availability over consistency) \\
+  Vertical scaling (bigger server) &
+  Horizontal scaling (more servers) \\
+  Best default for most applications &
+  Best for specific access patterns at scale \\
+\end{versus}
+
+\begin{tip}
+\textbf{Default to PostgreSQL.} It handles relational data, JSON documents,
+full-text search, and geospatial queries. You rarely need NoSQL unless you have
+a specific performance requirement that Postgres cannot meet.
+\end{tip}
+
+\section{ORMs: Object-Relational Mappers}
+
+\begin{concept}
+An \keyterm{ORM} lets you interact with databases using your programming language
+instead of raw SQL. It maps database tables to classes and rows to objects.
+
+\begin{lstlisting}[language=Python]
+# SQLAlchemy ORM (Python) example
+class User(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(255), unique=True)
+
+# Query using Python instead of SQL
+user = session.query(User).filter_by(id=1).first()
+print(user.name)  # "Andres"
+\end{lstlisting}
+
+ORMs boost productivity but can generate inefficient SQL.
+Learn SQL first, use ORM second---you need to understand what it generates.
+\end{concept}
+
+\section{Migrations}
+
+\begin{concept}
+\keyterm{Migrations} are version-controlled changes to your database schema.
+They solve the problem: ``the code expects a column that doesn't exist yet in production.''
+
+Each migration file describes a change (add column, create table, rename field)
+and can be applied or rolled back.
+
+Tools: Alembic (Python/SQLAlchemy), Prisma Migrate (Node.js), Flyway (Java), Django migrations.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}ACID Properties}]
+Relational databases guarantee ACID transactions:
+
+\begin{itemize}[nosep]
+  \item \textbf{Atomicity} --- A transaction is all-or-nothing. If any part fails, everything rolls back.
+  \item \textbf{Consistency} --- The database moves from one valid state to another. Constraints are enforced.
+  \item \textbf{Isolation} --- Concurrent transactions don't interfere with each other.
+  \item \textbf{Durability} --- Once committed, data survives crashes (written to disk).
+\end{itemize}
+
+This is why banks use relational databases: you cannot have money disappear because
+a transfer was half-completed. The transfer either fully succeeds or fully rolls back.
+
+\textbf{As an actuary}, this matters: any system handling financial calculations, policy
+records, or claim processing needs ACID guarantees.
+\end{deepdive}

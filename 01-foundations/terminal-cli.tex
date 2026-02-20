@@ -1,0 +1,193 @@
+\chapter{The Terminal \& Command Line}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is the Terminal?}]
+The \keyterm{terminal} (or command line, shell, CLI) is a text-based interface to your computer.
+Instead of clicking icons, you type commands. Every server in the world is managed this way.
+
+\textbf{Why it matters:} GUIs are built for common tasks. The terminal gives you access to
+\emph{everything}---including things no GUI exposes. Automation, remote servers, and DevOps
+all require terminal fluency.
+\end{concept}
+
+\section{Shell Basics}
+
+A \keyterm{shell} is the program that reads your commands and executes them.
+The most common shells are:
+
+\begin{itemize}[nosep]
+  \item \textbf{bash} --- The default on most Linux systems and older macOS
+  \item \textbf{zsh} --- Default on modern macOS, superset of bash
+  \item \textbf{fish} --- User-friendly alternative with auto-suggestions
+  \item \textbf{PowerShell} --- Windows-native, object-oriented shell
+\end{itemize}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Your First Commands}]
+\begin{lstlisting}[language=bash]
+# Where am I?
+pwd                    # Print Working Directory
+
+# What's here?
+ls                     # List files and folders
+ls -la                 # Long format, including hidden files
+
+# Move around
+cd Documents           # Change directory into Documents
+cd ..                  # Go up one level
+cd ~                   # Go to home directory
+
+# Create and remove
+mkdir my-project       # Create a directory
+touch readme.txt       # Create an empty file
+rm readme.txt          # Delete a file (no undo!)
+rm -r my-project       # Delete a directory and contents
+\end{lstlisting}
+\end{practical}
+
+\section{The File System}
+
+Everything in Linux/macOS is organized as a tree starting from \texttt{/} (root).
+
+\begin{concept}
+Key directories:
+\begin{itemize}[nosep]
+  \item \texttt{/home/username} (or \texttt{/Users/username} on macOS) --- Your personal files
+  \item \texttt{/etc} --- System configuration files
+  \item \texttt{/var} --- Variable data (logs, databases)
+  \item \texttt{/usr/bin} --- Installed programs
+  \item \texttt{/tmp} --- Temporary files (cleared on reboot)
+\end{itemize}
+\end{concept}
+
+\section{Essential Commands}
+
+\subsection{Working with Files}
+
+\begin{lstlisting}[language=bash]
+# Read files
+cat file.txt            # Print entire file
+head -20 file.txt       # First 20 lines
+tail -20 file.txt       # Last 20 lines
+less file.txt           # Scroll through (q to quit)
+
+# Copy and move
+cp source.txt dest.txt        # Copy
+mv old-name.txt new-name.txt  # Move/rename
+
+# Search inside files
+grep "error" logfile.txt          # Find lines containing "error"
+grep -r "TODO" .                  # Search recursively in current dir
+grep -n "function" *.js           # Show line numbers, in .js files
+\end{lstlisting}
+
+\subsection{Pipes and Redirection}
+
+\begin{concept}
+\keyterm{Pipes} (\texttt{|}) connect the output of one command to the input of another.
+This is the Unix philosophy: small tools that compose together.
+\end{concept}
+
+\begin{lstlisting}[language=bash]
+# Count lines in a file
+cat file.txt | wc -l
+
+# Find the 5 largest files in current directory
+ls -lS | head -5
+
+# Find all unique error types in a log
+grep "ERROR" app.log | sort | uniq -c | sort -rn
+
+# Redirection: save output to a file
+ls -la > filelist.txt          # Overwrite
+echo "new line" >> filelist.txt # Append
+\end{lstlisting}
+
+\subsection{Processes and System}
+
+\begin{lstlisting}[language=bash]
+# See running processes
+ps aux                  # All processes
+top                     # Live process monitor (q to quit)
+htop                    # Better version of top (if installed)
+
+# Kill a process
+kill 12345              # Send termination signal to PID 12345
+kill -9 12345           # Force kill
+
+# Disk and memory
+df -h                   # Disk space (human-readable)
+free -h                 # Memory usage
+du -sh folder/          # Size of a folder
+\end{lstlisting}
+
+\section{Permissions}
+
+\begin{concept}
+Every file has three permission groups: \textbf{owner}, \textbf{group}, \textbf{others}.
+Each can have \textbf{read} (r), \textbf{write} (w), and \textbf{execute} (x) permissions.
+
+\texttt{-rwxr-xr--} means: owner can read/write/execute, group can read/execute,
+others can only read.
+\end{concept}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# View permissions
+ls -la
+
+# Change permissions
+chmod 755 script.sh     # rwxr-xr-x (owner full, others read+execute)
+chmod +x script.sh      # Add execute permission for everyone
+
+# Change ownership
+chown user:group file.txt
+\end{lstlisting}
+\end{practical}
+
+\section{Environment Variables}
+
+\begin{concept}
+\keyterm{Environment variables} are key-value pairs that configure how programs behave.
+They are the standard way to pass configuration to applications, especially in production.
+\end{concept}
+
+\begin{lstlisting}[language=bash]
+# View all environment variables
+env
+
+# Set a variable (current session only)
+export API_KEY="abc123"
+
+# Use a variable
+echo $API_KEY
+
+# Common important variables
+echo $PATH      # Where the system looks for programs
+echo $HOME      # Your home directory
+echo $USER      # Current username
+\end{lstlisting}
+
+\begin{warning}
+Never hardcode secrets (API keys, passwords) in your code. Use environment variables
+or secret management tools. A leaked secret in a Git repository is a security incident.
+\end{warning}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}How PATH Works}]
+When you type a command like \texttt{python}, the shell searches through directories
+listed in \texttt{\$PATH} (separated by colons) from left to right, running the first
+match it finds.
+
+\begin{lstlisting}[language=bash]
+echo $PATH
+# /usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+# Which python will run?
+which python
+# /usr/local/bin/python
+
+# Add a custom directory to PATH
+export PATH="$HOME/.local/bin:$PATH"
+\end{lstlisting}
+
+This is why ``it works on my machine'' happens---different \texttt{PATH} configurations
+resolve to different program versions.
+\end{deepdive}

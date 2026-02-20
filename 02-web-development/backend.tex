@@ -1,0 +1,148 @@
+\chapter{Backend Development}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is the Backend?}]
+The \keyterm{backend} is the server-side code that handles business logic, data storage,
+authentication, and everything the user should not see or control directly.
+
+It receives HTTP requests from clients (browsers, mobile apps, other services),
+processes them, and returns responses.
+\end{concept}
+
+\section{Web Frameworks}
+
+A web framework provides the scaffolding for handling HTTP requests:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Language} & \textbf{Frameworks} & \textbf{Character} \\
+\midrule
+Python     & FastAPI, Django, Flask     & FastAPI: modern, async, auto-docs. Django: batteries-included. \\
+JavaScript & Express, Fastify, Nest.js  & Express: minimal. Nest: structured, Angular-inspired. \\
+Go         & Standard library, Gin, Echo & Fast, simple, great for microservices. \\
+Java       & Spring Boot                & Enterprise-grade, heavily opinionated. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}A Minimal API with Python FastAPI}]
+\begin{lstlisting}[language=Python]
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def home():
+    return {"message": "Hello, World"}
+
+@app.get("/users/{user_id}")
+def get_user(user_id: int):
+    return {"user_id": user_id, "name": "Andres"}
+
+@app.post("/users")
+def create_user(name: str, email: str):
+    # In real code: save to database
+    return {"name": name, "email": email, "created": True}
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+# Run it
+pip install fastapi uvicorn
+uvicorn main:app --reload
+
+# Test it
+curl http://localhost:8000/users/1
+# Interactive docs at http://localhost:8000/docs
+\end{lstlisting}
+\end{practical}
+
+\section{Request Processing Pattern}
+
+Every backend follows this general pattern:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Receive} --- Accept HTTP request (method, URL, headers, body)
+  \item \textbf{Route} --- Match URL pattern to the correct handler function
+  \item \textbf{Validate} --- Check that the input data is correct and safe
+  \item \textbf{Authenticate} --- Verify who the user is (if applicable)
+  \item \textbf{Authorize} --- Check if this user is allowed to do this action
+  \item \textbf{Process} --- Execute business logic, query database
+  \item \textbf{Respond} --- Return data with appropriate status code
+\end{enumerate}
+
+\section{Middleware}
+
+\begin{concept}
+\keyterm{Middleware} is code that runs before or after every request.
+It handles cross-cutting concerns:
+
+\begin{itemize}[nosep]
+  \item \textbf{Logging} --- Record every request for debugging
+  \item \textbf{Authentication} --- Verify tokens/sessions
+  \item \textbf{CORS} --- Control which domains can call your API
+  \item \textbf{Rate limiting} --- Prevent abuse
+  \item \textbf{Compression} --- Reduce response size
+\end{itemize}
+\end{concept}
+
+\section{Architecture Patterns}
+
+\begin{versus}{Monolith}{Microservices}
+  One codebase, one deployment &
+  Many small services, independently deployed \\
+  Simple to develop and debug &
+  Complex, but scales independently per service \\
+  Scales by adding bigger servers &
+  Scales by adding more instances of specific services \\
+  Best for most startups and small teams &
+  Best for large teams with clear domain boundaries \\
+\end{versus}
+
+\begin{tip}
+Start with a monolith. Extract microservices only when you have clear reasons
+(team scaling, independent deployment needs, different tech stack requirements).
+Premature microservices add enormous complexity.
+\end{tip}
+
+\section{Background Jobs \& Queues}
+
+\begin{concept}
+Not everything should happen inside a request-response cycle.
+Tasks that are slow (sending emails, processing images, generating reports)
+should be offloaded to \keyterm{background workers} via a \keyterm{message queue}.
+
+The pattern:
+\begin{enumerate}[nosep]
+  \item API receives request, puts a job on the queue, immediately responds ``accepted''
+  \item A separate worker process picks up the job and processes it asynchronously
+  \item Worker updates the result (database, notification, etc.)
+\end{enumerate}
+
+Common tools: Redis + Celery (Python), BullMQ (Node.js), RabbitMQ, Amazon SQS.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Sync vs.\ Async vs.\ Concurrent}]
+\textbf{Synchronous}: One thing at a time. Each request blocks until complete.
+\begin{lstlisting}[language=Python]
+result = slow_database_query()  # Blocks for 500ms
+next_step(result)               # Runs after query finishes
+\end{lstlisting}
+
+\textbf{Asynchronous}: Start a task, do other things while waiting.
+\begin{lstlisting}[language=Python]
+result = await slow_database_query()  # Releases thread while waiting
+next_step(result)                     # Runs when query finishes
+\end{lstlisting}
+
+\textbf{Concurrent}: Multiple tasks in flight simultaneously.
+\begin{lstlisting}[language=Python]
+# Fetch user and orders at the same time
+user, orders = await asyncio.gather(
+    get_user(user_id),
+    get_orders(user_id)
+)
+\end{lstlisting}
+
+Async is critical for I/O-heavy backends (most web apps) because it lets a single
+server handle thousands of simultaneous connections instead of one per thread.
+\end{deepdive}

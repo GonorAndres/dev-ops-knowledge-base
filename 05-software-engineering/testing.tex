@@ -1,0 +1,141 @@
+\chapter{Testing}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Why Test?}]
+Tests are automated proof that your code works. Without them, every change is a gamble:
+did you fix the bug or introduce three more?
+
+Tests give you \keyterm{confidence to change code}. The larger the codebase and the
+more people working on it, the more essential tests become.
+\end{concept}
+
+\section{The Testing Pyramid}
+
+\begin{concept}
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+  \fill[success!20] (0,0) -- (6,0) -- (5,1.5) -- (1,1.5) -- cycle;
+  \fill[warning!20] (1,1.5) -- (5,1.5) -- (4,3) -- (2,3) -- cycle;
+  \fill[danger!20] (2,3) -- (4,3) -- (3,4.5) -- cycle;
+
+  \node[font=\bfseries] at (3,0.7) {Unit Tests (many, fast, cheap)};
+  \node[font=\bfseries] at (3,2.2) {Integration Tests};
+  \node[font=\bfseries\small] at (3,3.4) {E2E Tests};
+  \node[font=\small,text=medgray] at (3,3.8) {(few, slow)};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}[nosep]
+  \item \textbf{Unit tests}: Test a single function/class in isolation. Fast (milliseconds). Run hundreds.
+  \item \textbf{Integration tests}: Test how components work together (API + database). Moderate speed.
+  \item \textbf{End-to-end (E2E) tests}: Test the full user flow (browser clicks button, server processes, database stores). Slow, brittle, but high confidence.
+\end{itemize}
+\end{concept}
+
+\section{Writing Unit Tests}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Python with pytest}]
+\begin{lstlisting}[language=Python]
+# calculator.py
+def calculate_premium(age: int, risk_factor: float) -> float:
+    if age < 0:
+        raise ValueError("Age cannot be negative")
+    base = 100
+    return base * (1 + (age - 25) * 0.02) * risk_factor
+
+# test_calculator.py
+import pytest
+from calculator import calculate_premium
+
+def test_standard_premium():
+    result = calculate_premium(30, 1.0)
+    assert result == pytest.approx(110.0)
+
+def test_young_discount():
+    result = calculate_premium(20, 1.0)
+    assert result == pytest.approx(90.0)
+
+def test_high_risk_factor():
+    result = calculate_premium(25, 2.0)
+    assert result == pytest.approx(200.0)
+
+def test_negative_age_raises():
+    with pytest.raises(ValueError, match="Age cannot be negative"):
+        calculate_premium(-1, 1.0)
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+# Run all tests
+pytest
+
+# Run with coverage report
+pytest --cov=app tests/
+
+# Run a specific test
+pytest tests/test_calculator.py::test_standard_premium
+
+# Run tests matching a pattern
+pytest -k "premium"
+\end{lstlisting}
+\end{practical}
+
+\section{Test-Driven Development (TDD)}
+
+\begin{concept}
+The TDD cycle:
+\begin{enumerate}[nosep]
+  \item \textbf{Red}: Write a failing test for the feature you want
+  \item \textbf{Green}: Write the minimum code to make it pass
+  \item \textbf{Refactor}: Clean up the code while keeping tests green
+\end{enumerate}
+
+TDD forces you to think about requirements before implementation.
+You don't need to do TDD for everything, but it excels for complex business logic.
+\end{concept}
+
+\section{What to Test}
+
+\begin{concept}
+Focus testing effort on:
+\begin{itemize}[nosep]
+  \item \textbf{Business logic}: Calculations, rules, state transitions
+  \item \textbf{Edge cases}: Empty inputs, boundary values, error conditions
+  \item \textbf{Integration points}: API endpoints, database queries
+  \item \textbf{Regressions}: Every bug fix should come with a test that prevents recurrence
+\end{itemize}
+
+Don't test:
+\begin{itemize}[nosep]
+  \item Framework internals (Django's ORM already has tests)
+  \item Trivial getters/setters
+  \item Implementation details (test behavior, not how it's coded)
+\end{itemize}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Mocking and Test Doubles}]
+When testing a function that calls external services (database, API, email),
+you replace the dependency with a \keyterm{mock}---a fake that simulates behavior.
+
+\begin{lstlisting}[language=Python]
+from unittest.mock import Mock, patch
+
+def send_welcome_email(user_id):
+    user = database.get_user(user_id)
+    email_service.send(user.email, "Welcome!")
+    return True
+
+# Test without actually sending email or hitting database
+@patch('myapp.email_service')
+@patch('myapp.database')
+def test_send_welcome(mock_db, mock_email):
+    mock_db.get_user.return_value = Mock(email="test@test.com")
+
+    result = send_welcome_email(42)
+
+    assert result is True
+    mock_email.send.assert_called_once_with("test@test.com", "Welcome!")
+\end{lstlisting}
+
+\textbf{Warning}: Over-mocking makes tests brittle and meaningless.
+If you mock everything, you're testing the mocks, not your code.
+Prefer integration tests for database interactions.
+\end{deepdive}

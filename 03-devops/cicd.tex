@@ -1,0 +1,122 @@
+\chapter{CI/CD: Continuous Integration \& Delivery}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}The Automation Pipeline}]
+\keyterm{CI/CD} automates the path from code change to production deployment:
+
+\begin{itemize}[nosep]
+  \item \textbf{Continuous Integration (CI)}: Every code change is automatically tested.
+        Developers merge frequently; broken code is caught immediately.
+  \item \textbf{Continuous Delivery (CD)}: Tested code is automatically prepared for release.
+        One click (or zero clicks) to deploy.
+  \item \textbf{Continuous Deployment}: Every passing change is automatically deployed to production.
+        No human approval step.
+\end{itemize}
+\end{concept}
+
+\section{The Pipeline}
+
+\begin{center}
+\begin{tikzpicture}[
+  stage/.style={draw,rounded corners,minimum width=2.2cm,minimum height=1cm,
+    font=\small\bfseries,align=center,fill=#1!15,draw=#1},
+  arr/.style={-{Stealth[length=3mm]},thick,color=medgray}
+]
+  \node[stage=primary] (code) {Code\\Push};
+  \node[stage=info, right=0.8cm of code] (build) {Build};
+  \node[stage=warning, right=0.8cm of build] (test) {Test};
+  \node[stage=accent, right=0.8cm of test] (stage) {Stage};
+  \node[stage=success, right=0.8cm of stage] (prod) {Deploy};
+
+  \draw[arr] (code) -- (build);
+  \draw[arr] (build) -- (test);
+  \draw[arr] (test) -- (stage);
+  \draw[arr] (stage) -- (prod);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}[nosep]
+  \item \textbf{Code Push} --- Developer pushes to Git. Pipeline triggers automatically.
+  \item \textbf{Build} --- Compile code, install dependencies, create artifacts.
+  \item \textbf{Test} --- Run unit tests, integration tests, linting, security scans.
+  \item \textbf{Stage} --- Deploy to staging environment for final validation.
+  \item \textbf{Deploy} --- Release to production (with rollback capability).
+\end{enumerate}
+
+\section{CI/CD Platforms}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Platform} & \textbf{Notes} \\
+\midrule
+GitHub Actions   & Built into GitHub. YAML-based. Free tier for public repos. \\
+GitLab CI/CD     & Built into GitLab. Powerful, tightly integrated. \\
+Jenkins          & Self-hosted, open source. Extremely flexible but complex. \\
+CircleCI         & Cloud-native, fast. Good Docker support. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}GitHub Actions Example}]
+\begin{lstlisting}[language=yaml]
+# .github/workflows/ci.yml
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run linter
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest --cov=app tests/
+
+  deploy:
+    needs: test              # Only runs if tests pass
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to production
+        run: ./scripts/deploy.sh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+\end{lstlisting}
+\end{practical}
+
+\section{Key Practices}
+
+\begin{itemize}[nosep]
+  \item \textbf{Fast feedback}: Pipeline should complete in under 10 minutes. Slow pipelines get ignored.
+  \item \textbf{Fail fast}: Run the quickest checks (linting, unit tests) first.
+  \item \textbf{Branch protection}: Require passing CI before merging to main.
+  \item \textbf{Secrets management}: Never put credentials in pipeline files. Use encrypted secrets.
+  \item \textbf{Artifact storage}: Save build outputs (Docker images, binaries) for deployment.
+\end{itemize}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Deployment Strategies}]
+\begin{itemize}[nosep]
+  \item \textbf{Rolling}: Replace instances one at a time. Zero downtime but slow rollback.
+  \item \textbf{Blue-Green}: Run two identical environments. Switch traffic instantly. Fast rollback.
+  \item \textbf{Canary}: Route a small percentage of traffic to the new version. Monitor, then expand.
+  \item \textbf{Feature Flags}: Deploy code to everyone but enable features for specific users/groups.
+\end{itemize}
+
+Canary deployments are the gold standard for risk-averse organizations (finance, insurance).
+You deploy to 1\% of users, monitor error rates, then gradually increase.
+\end{deepdive}

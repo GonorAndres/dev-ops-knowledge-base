@@ -1,0 +1,123 @@
+\chapter{How the Web Works}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}The Request-Response Cycle}]
+Every time you visit a website, your browser sends a \keyterm{request} to a server,
+and the server sends back a \keyterm{response}. This happens over \keyterm{HTTP}
+(HyperText Transfer Protocol)---the language of the web.
+\end{concept}
+
+\section{What Happens When You Visit a URL}
+
+\begin{enumerate}[nosep]
+  \item \textbf{DNS Resolution} --- Your browser asks ``what IP address is \texttt{google.com}?''
+        A DNS server replies: \texttt{142.250.80.46}.
+  \item \textbf{TCP Connection} --- Your browser establishes a connection to that IP address on port 443 (HTTPS) or 80 (HTTP).
+  \item \textbf{TLS Handshake} --- For HTTPS, encryption is negotiated so the data is secure.
+  \item \textbf{HTTP Request} --- Browser sends: ``GET the page at \texttt{/search?q=devops}''.
+  \item \textbf{Server Processing} --- The server receives the request, runs code, queries databases.
+  \item \textbf{HTTP Response} --- Server sends back HTML, CSS, JavaScript, and a status code.
+  \item \textbf{Rendering} --- Browser parses HTML, applies CSS, executes JavaScript, and paints the page.
+\end{enumerate}
+
+\section{HTTP Methods}
+
+\begin{concept}
+HTTP methods tell the server what action you want to perform:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Method} & \textbf{Purpose} & \textbf{Example} \\
+\midrule
+GET    & Read/retrieve data           & Load a webpage, fetch user profile \\
+POST   & Create new data              & Submit a form, create an account \\
+PUT    & Replace existing data        & Update entire user profile \\
+PATCH  & Partially update data        & Change just the email address \\
+DELETE & Remove data                  & Delete a comment \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\section{HTTP Status Codes}
+
+\begin{concept}
+The server's response always includes a numeric status code:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Range} & \textbf{Category} & \textbf{Common Codes} \\
+\midrule
+1xx & Informational & 101 Switching Protocols (WebSocket upgrade) \\
+2xx & Success       & 200 OK, 201 Created, 204 No Content \\
+3xx & Redirect      & 301 Moved Permanently, 304 Not Modified \\
+4xx & Client Error  & 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found \\
+5xx & Server Error  & 500 Internal Server Error, 502 Bad Gateway, 503 Service Unavailable \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Inspecting HTTP with curl}]
+\begin{lstlisting}[language=bash]
+# Simple GET request
+curl https://httpbin.org/get
+
+# See full request/response headers
+curl -v https://httpbin.org/get
+
+# POST with JSON data
+curl -X POST https://httpbin.org/post \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Andres", "role": "student"}'
+
+# Only show response headers
+curl -I https://httpbin.org/get
+\end{lstlisting}
+\end{practical}
+
+\section{The Three Layers of a Web Page}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Technology} & \textbf{Role} & \textbf{Analogy} \\
+\midrule
+HTML  & Structure \& content   & The skeleton and organs of a body \\
+CSS   & Presentation \& layout & The skin, clothes, and appearance \\
+JavaScript & Behavior \& interactivity & The muscles and nervous system \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Client vs. Server}
+
+\begin{concept}
+\begin{itemize}[nosep]
+  \item \textbf{Client-side} (frontend): Code that runs in the user's browser.
+        HTML, CSS, JavaScript. The user can inspect it (right-click, View Source).
+  \item \textbf{Server-side} (backend): Code that runs on a remote machine.
+        Handles business logic, database access, authentication. Hidden from the user.
+\end{itemize}
+
+The frontend makes requests to the backend. The backend processes them and returns data.
+This separation is fundamental to all web architecture.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}How DNS Actually Works}]
+DNS (Domain Name System) is a hierarchical, distributed database:
+
+\begin{enumerate}[nosep]
+  \item Browser checks its local cache
+  \item OS checks its resolver cache
+  \item Query goes to your ISP's \textbf{recursive resolver}
+  \item Resolver asks \textbf{root servers} (13 globally) for \texttt{.com} authority
+  \item Resolver asks \texttt{.com} TLD servers for \texttt{google.com} authority
+  \item Resolver asks Google's \textbf{authoritative nameserver} for the IP
+  \item Answer cached at each level (TTL = Time To Live determines cache duration)
+\end{enumerate}
+
+This is why DNS changes ``take time to propagate''---caches across the internet
+must expire before they fetch the updated record.
+\end{deepdive}

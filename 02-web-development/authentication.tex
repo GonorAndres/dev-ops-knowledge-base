@@ -1,0 +1,118 @@
+\chapter{Authentication \& Authorization}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Two Different Questions}]
+\begin{itemize}[nosep]
+  \item \textbf{Authentication} (AuthN): \emph{Who are you?} --- Verifying identity.
+  \item \textbf{Authorization} (AuthZ): \emph{What can you do?} --- Checking permissions.
+\end{itemize}
+
+You authenticate first (prove you are Andres), then the system checks what Andres is allowed to do.
+\end{concept}
+
+\section{Authentication Methods}
+
+\subsection{Password-Based (Traditional)}
+
+\begin{warning}
+Never store passwords in plain text. Always store a \textbf{hash} (one-way transformation).
+Use bcrypt, scrypt, or Argon2---never MD5 or SHA-256 alone for passwords.
+\end{warning}
+
+\begin{lstlisting}[language=Python]
+import bcrypt
+
+# Hashing a password (during registration)
+password = b"user_password_123"
+hashed = bcrypt.hashpw(password, bcrypt.gensalt())
+
+# Verifying (during login)
+if bcrypt.checkpw(password, hashed):
+    print("Login successful")
+\end{lstlisting}
+
+\subsection{Session-Based Authentication}
+
+\begin{enumerate}[nosep]
+  \item User sends username + password
+  \item Server verifies credentials, creates a \textbf{session} (stored server-side)
+  \item Server returns a \textbf{session ID} in a cookie
+  \item Browser automatically sends the cookie with every subsequent request
+  \item Server looks up the session ID to identify the user
+\end{enumerate}
+
+\subsection{Token-Based (JWT)}
+
+\begin{concept}
+A \keyterm{JWT} (JSON Web Token) is a self-contained token that encodes the user's identity.
+Unlike sessions, the server does not need to store anything---the token itself contains the data.
+
+Structure: \texttt{header.payload.signature}
+
+The \textbf{signature} ensures the token hasn't been tampered with.
+\end{concept}
+
+\subsection{OAuth 2.0 / OpenID Connect}
+
+\begin{concept}
+\keyterm{OAuth 2.0} is a standard for \emph{delegated authorization}.
+It lets users log in to your app using their Google/GitHub/etc.\ account
+without sharing their password with you.
+
+The flow (simplified):
+\begin{enumerate}[nosep]
+  \item User clicks ``Sign in with Google''
+  \item Browser redirects to Google's login page
+  \item User authenticates with Google
+  \item Google redirects back to your app with an \textbf{authorization code}
+  \item Your server exchanges the code for an \textbf{access token}
+  \item Your server uses the token to get the user's profile from Google
+\end{enumerate}
+\end{concept}
+
+\section{Authorization Patterns}
+
+\begin{concept}
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Pattern} & \textbf{Description} \\
+\midrule
+Role-Based (RBAC)      & Users have roles (admin, editor, viewer). Roles have permissions. \\
+Attribute-Based (ABAC)  & Decisions based on attributes (user department, resource owner, time of day). \\
+Permission-Based        & Fine-grained: ``user.canEdit(document)'' checked per action. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}JWT Deep Dive}]
+A JWT has three parts, each Base64-encoded:
+
+\textbf{Header}: Algorithm and type
+\begin{lstlisting}
+{"alg": "HS256", "typ": "JWT"}
+\end{lstlisting}
+
+\textbf{Payload}: Claims (data)
+\begin{lstlisting}
+{
+  "sub": "42",          // Subject (user ID)
+  "name": "Andres",
+  "role": "admin",
+  "iat": 1708387200,    // Issued at (Unix timestamp)
+  "exp": 1708473600     // Expires at
+}
+\end{lstlisting}
+
+\textbf{Signature}: Prevents tampering
+\begin{lstlisting}
+HMACSHA256(base64(header) + "." + base64(payload), secret_key)
+\end{lstlisting}
+
+Key tradeoffs:
+\begin{itemize}[nosep]
+  \item Cannot be revoked individually (unlike sessions you can delete server-side)
+  \item Must have short expiry + refresh token pattern for security
+  \item Stateless = great for microservices (no shared session store needed)
+\end{itemize}
+\end{deepdive}

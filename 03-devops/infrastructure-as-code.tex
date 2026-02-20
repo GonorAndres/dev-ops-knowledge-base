@@ -1,0 +1,157 @@
+\chapter{Infrastructure as Code}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Treating Servers Like Code}]
+\keyterm{Infrastructure as Code (IaC)} means defining your servers, networks, databases,
+and all cloud resources in \textbf{configuration files} instead of clicking through consoles.
+
+Benefits:
+\begin{itemize}[nosep]
+  \item \textbf{Reproducible}: Create identical environments with one command
+  \item \textbf{Version controlled}: Track infrastructure changes in Git, review via PRs
+  \item \textbf{Auditable}: Know exactly what changed, when, and by whom
+  \item \textbf{Self-documenting}: The config IS the documentation of what exists
+\end{itemize}
+\end{concept}
+
+\section{The Two Approaches}
+
+\begin{versus}{Declarative}{Imperative}
+  ``This is what I want'' &
+  ``These are the steps to do it'' \\
+  Tool figures out how to get there &
+  You specify the exact sequence \\
+  Terraform, Pulumi, CloudFormation &
+  Ansible, shell scripts \\
+  Idempotent: run multiple times, same result &
+  Must handle ``already exists'' yourself \\
+\end{versus}
+
+\section{Terraform}
+
+\begin{concept}
+\keyterm{Terraform} (by HashiCorp) is the most popular IaC tool.
+It works with all major cloud providers through \textbf{providers} (plugins).
+You write \texttt{.tf} files in HCL (HashiCorp Configuration Language).
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Terraform Example: Deploy a Web Server}]
+\begin{lstlisting}[language=bash]
+# main.tf
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+# Create a virtual machine
+resource "aws_instance" "web_server" {
+  ami           = "ami-0c55b159cbfafe1f0"  # Ubuntu 22.04
+  instance_type = "t3.micro"
+
+  tags = {
+    Name        = "my-web-server"
+    Environment = "production"
+  }
+}
+
+# Create an S3 bucket for file storage
+resource "aws_s3_bucket" "uploads" {
+  bucket = "my-app-uploads-2026"
+}
+
+# Create a database
+resource "aws_db_instance" "postgres" {
+  engine         = "postgres"
+  engine_version = "16"
+  instance_class = "db.t3.micro"
+  allocated_storage = 20
+  db_name        = "myapp"
+  username       = "admin"
+  password       = var.db_password  # From variable, never hardcoded
+}
+\end{lstlisting}
+\end{practical}
+
+\section{Terraform Workflow}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# Initialize (download providers)
+terraform init
+
+# Preview what will change
+terraform plan
+
+# Apply changes (creates/modifies/destroys resources)
+terraform apply
+
+# Destroy everything defined in the config
+terraform destroy
+\end{lstlisting}
+\end{practical}
+
+\begin{concept}
+Terraform maintains a \keyterm{state file} (\texttt{terraform.tfstate}) that maps your
+config to real resources. This file tracks ``resource X in my config = instance i-abc123 in AWS.''
+
+\textbf{Critical}: The state file must be stored remotely (S3, Terraform Cloud) and
+shared by the team. Losing the state file means Terraform no longer knows what it manages.
+\end{concept}
+
+\section{Ansible: Configuration Management}
+
+\begin{concept}
+While Terraform creates infrastructure, \keyterm{Ansible} configures it.
+Ansible connects to servers via SSH and runs tasks to install software,
+copy files, and configure services.
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Ansible Playbook Example}]
+\begin{lstlisting}[language=yaml]
+# setup-server.yml
+- hosts: web_servers
+  become: true   # Run as root
+  tasks:
+    - name: Update system packages
+      apt:
+        upgrade: yes
+        update_cache: yes
+
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Copy app configuration
+      template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/sites-available/myapp
+
+    - name: Start and enable nginx
+      service:
+        name: nginx
+        state: started
+        enabled: true
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+# Run the playbook
+ansible-playbook -i inventory.ini setup-server.yml
+\end{lstlisting}
+\end{practical}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}IaC in Practice: Layered Approach}]
+Production infrastructure is typically managed in layers:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Foundation layer} (Terraform): VPC, subnets, security groups, DNS zones.
+        Changes rarely. Managed by platform/infra team.
+  \item \textbf{Compute layer} (Terraform): EC2 instances, Kubernetes clusters, databases.
+        Changes for scaling or new services.
+  \item \textbf{Configuration layer} (Ansible/Helm): Software installation, app configs.
+        Changes with each deployment.
+  \item \textbf{Application layer} (CI/CD pipeline): Application code.
+        Changes multiple times per day.
+\end{enumerate}
+
+Each layer has its own Git repository, state management, and team ownership.
+\end{deepdive}

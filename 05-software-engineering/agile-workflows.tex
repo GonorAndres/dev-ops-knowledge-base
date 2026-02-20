@@ -1,0 +1,100 @@
+\chapter{Agile Workflows \& Team Practices}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}How Teams Organize Work}]
+Software is built by teams, not individuals. \keyterm{Agile} is a set of principles
+(not a specific process) for building software iteratively:
+
+\begin{itemize}[nosep]
+  \item Deliver working software in short cycles (1--4 weeks)
+  \item Respond to change over following a rigid plan
+  \item Collaborate with stakeholders continuously
+  \item Reflect and improve regularly
+\end{itemize}
+\end{concept}
+
+\section{Scrum: The Most Common Framework}
+
+\begin{concept}
+\keyterm{Scrum} organizes work into \textbf{sprints} (fixed time periods, usually 2 weeks):
+
+\begin{itemize}[nosep]
+  \item \textbf{Product Backlog}: Prioritized list of all desired features
+  \item \textbf{Sprint Planning}: Team selects items from backlog for the sprint
+  \item \textbf{Daily Standup}: 15-minute sync---what did you do, what will you do, any blockers?
+  \item \textbf{Sprint Review}: Demo the work to stakeholders
+  \item \textbf{Sprint Retrospective}: What went well, what to improve
+\end{itemize}
+
+Roles:
+\begin{itemize}[nosep]
+  \item \textbf{Product Owner}: Decides what to build (priorities)
+  \item \textbf{Scrum Master}: Facilitates the process, removes blockers
+  \item \textbf{Development Team}: Builds the product
+\end{itemize}
+\end{concept}
+
+\section{Kanban: Flow-Based}
+
+\begin{concept}
+\keyterm{Kanban} visualizes work on a board with columns (To Do, In Progress, Review, Done).
+Key rules:
+\begin{itemize}[nosep]
+  \item \textbf{WIP limits}: Limit work in progress per column (e.g., max 3 items in Review)
+  \item \textbf{Pull, don't push}: Only start new work when capacity is available
+  \item \textbf{Continuous flow}: No fixed sprints---work flows continuously
+\end{itemize}
+
+Better than Scrum for: maintenance work, support teams, and when work is unpredictable.
+\end{concept}
+
+\section{Code Review}
+
+\begin{concept}
+Every code change should be reviewed by at least one other developer before merging.
+Code review catches bugs, spreads knowledge, and maintains code quality.
+
+Good code review:
+\begin{itemize}[nosep]
+  \item Reviews the \textbf{design} first (is this the right approach?), then details
+  \item Keeps PRs small (under 400 lines changes). Large PRs get rubber-stamped
+  \item Comments are constructive (``Consider X because Y'' not ``This is wrong'')
+  \item Distinguishes blocking issues from suggestions
+  \item Responds within 24 hours (slow reviews bottleneck the team)
+\end{itemize}
+\end{concept}
+
+\section{Technical Debt}
+
+\begin{concept}
+\keyterm{Technical debt} is the cost of choosing a quick solution over a better one.
+Like financial debt, it accrues interest: future changes become harder and slower.
+
+Not all debt is bad. Sometimes shipping fast is the right business decision.
+The danger is \emph{untracked} debt---quick fixes that nobody remembers or plans to address.
+
+Management strategies:
+\begin{itemize}[nosep]
+  \item \textbf{Track it}: Use tickets/issues to document known debt
+  \item \textbf{Budget for it}: Allocate 10--20\% of sprint capacity for debt reduction
+  \item \textbf{Boy Scout Rule}: Leave code slightly better than you found it
+  \item \textbf{Refactor continuously}: Don't save it all for a ``big rewrite'' (which usually fails)
+\end{itemize}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Conway's Law}]
+\begin{quote}
+\emph{``Organizations which design systems are constrained to produce designs
+which are copies of the communication structures of these organizations.''}
+--- Melvin Conway, 1967
+\end{quote}
+
+Translation: your software architecture will mirror your team structure.
+If you have three teams, you will get a three-component system.
+
+This works both ways (\textbf{Inverse Conway Maneuver}): if you want a
+microservices architecture, organize into small autonomous teams first.
+If you have one team, a monolith is the natural and correct architecture.
+
+This is not just an observation---it is one of the most reliable predictions
+in software engineering.
+\end{deepdive}

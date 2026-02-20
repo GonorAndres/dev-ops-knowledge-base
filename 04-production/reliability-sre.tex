@@ -1,0 +1,106 @@
+\chapter{Reliability \& Site Reliability Engineering}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Things Will Break}]
+In production, failures are not exceptional---they are \emph{expected}.
+Hard drives fail, networks partition, code has bugs, dependencies go down.
+
+\keyterm{Reliability engineering} designs systems that continue working
+despite individual component failures. It is about embracing failure
+and building resilience into the architecture.
+\end{concept}
+
+\section{SRE: A Discipline}
+
+\begin{concept}
+\keyterm{Site Reliability Engineering} (coined at Google) applies software engineering
+principles to operations. Key ideas:
+
+\begin{itemize}[nosep]
+  \item \textbf{SLI} (Service Level Indicator): A metric that measures service health
+        (e.g., ``99.2\% of requests complete in under 200ms'')
+  \item \textbf{SLO} (Service Level Objective): The target for that metric
+        (e.g., ``99.9\% of requests should succeed'')
+  \item \textbf{SLA} (Service Level Agreement): A contract with consequences if the SLO is missed
+        (e.g., ``if uptime drops below 99.9\%, customers get credits'')
+  \item \textbf{Error Budget}: The allowed amount of downtime.
+        99.9\% uptime = 8.76 hours/year of allowed downtime.
+\end{itemize}
+\end{concept}
+
+\section{The Nines of Availability}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Availability} & \textbf{Downtime/Year} & \textbf{Appropriate For} \\
+\midrule
+99\% (two nines)     & 3.65 days    & Internal tools, dev environments \\
+99.9\% (three nines)  & 8.76 hours   & Most SaaS products \\
+99.95\%              & 4.38 hours   & E-commerce, financial services \\
+99.99\% (four nines)  & 52.6 minutes & Payment processing, healthcare \\
+99.999\% (five nines) & 5.26 minutes & Emergency services, core infrastructure \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tip}
+Each additional nine is exponentially harder and more expensive.
+Most applications should target three nines (99.9\%) and invest in fast recovery
+rather than trying to prevent all failures.
+\end{tip}
+
+\section{Resilience Patterns}
+
+\begin{concept}
+\begin{itemize}[nosep]
+  \item \textbf{Redundancy}: Run multiple instances. If one fails, others continue.
+  \item \textbf{Circuit Breaker}: If a dependency is failing, stop calling it temporarily
+        instead of overwhelming it with retries.
+  \item \textbf{Retry with Backoff}: Retry failed requests, but wait longer between each attempt
+        (1s, 2s, 4s, 8s...) to avoid thundering herd.
+  \item \textbf{Timeouts}: Never wait forever. Set explicit timeouts on all external calls.
+  \item \textbf{Graceful Degradation}: If a non-critical feature fails, disable it
+        rather than crashing the entire application.
+  \item \textbf{Bulkheads}: Isolate failures. A problem in the image processing service
+        should not affect the checkout service.
+\end{itemize}
+\end{concept}
+
+\section{Incident Management}
+
+\begin{concept}
+When things break in production:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Detect}: Monitoring alerts fire
+  \item \textbf{Respond}: On-call engineer is paged
+  \item \textbf{Triage}: Assess severity, communicate to stakeholders
+  \item \textbf{Mitigate}: Stop the bleeding (rollback, scale up, disable feature)
+  \item \textbf{Resolve}: Fix the root cause
+  \item \textbf{Review}: Blameless post-mortem---what happened, why, how to prevent it
+\end{enumerate}
+
+\textbf{Blameless post-mortems} are critical. The goal is to improve the system,
+not to punish individuals. If a person made a mistake, the system allowed it too easily.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Chaos Engineering}]
+\keyterm{Chaos Engineering} deliberately introduces failures in production
+to test resilience. If your system claims to handle server failures gracefully,
+prove it by killing servers.
+
+Netflix pioneered this with \textbf{Chaos Monkey} (randomly kills instances)
+and \textbf{Chaos Kong} (simulates entire region failure).
+
+Principles:
+\begin{itemize}[nosep]
+  \item Start with a hypothesis: ``If we kill one pod, traffic should reroute''
+  \item Run in production (with safeguards): that's where real failures happen
+  \item Minimize blast radius: start small, increase scope gradually
+  \item Automate: chaos experiments should run regularly, not just once
+\end{itemize}
+
+For actuarial systems: chaos engineering is particularly relevant because financial
+systems have strict availability requirements. Better to discover weaknesses
+proactively than during month-end processing.
+\end{deepdive}

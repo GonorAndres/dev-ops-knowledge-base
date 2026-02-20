@@ -1,0 +1,185 @@
+\chapter{Git \& Version Control}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is Version Control?}]
+\keyterm{Version control} tracks every change made to your code over time.
+Think of it as ``track changes'' in a word processor, but for an entire project.
+
+\textbf{Git} is the dominant version control system (created by Linus Torvalds in 2005).
+It is \emph{distributed}---every developer has a complete copy of the project history.
+\end{concept}
+
+\section{Core Mental Model}
+
+Git has three areas where your files can live:
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,minimum width=3.5cm,minimum height=1.2cm,
+    font=\small\bfseries,align=center},
+  arr/.style={-{Stealth[length=3mm]},thick}
+]
+  \node[box, fill=primaryfaint, draw=primary] (wd) {Working\\Directory};
+  \node[box, fill=accentlight!50, draw=accent, right=2cm of wd] (sa) {Staging\\Area};
+  \node[box, fill=success!15, draw=success, right=2cm of sa] (repo) {Repository\\(History)};
+
+  \draw[arr, primary] (wd) -- node[above,font=\small] {\texttt{git add}} (sa);
+  \draw[arr, accent] (sa) -- node[above,font=\small] {\texttt{git commit}} (repo);
+  \draw[arr, medgray, bend right=30] (repo) to node[below,font=\small] {\texttt{git checkout}} (wd);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}[nosep]
+  \item \textbf{Working Directory} --- The files you see and edit on disk.
+  \item \textbf{Staging Area} (Index) --- A preparation zone. You choose which changes to include in the next commit.
+  \item \textbf{Repository} --- The permanent history of all commits.
+\end{itemize}
+
+\section{Essential Git Workflow}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Day-to-Day Git}]
+\begin{lstlisting}[language=bash]
+# --- Starting a project ---
+git init                          # Create a new repo
+git clone https://github.com/user/repo.git  # Copy an existing one
+
+# --- The core loop ---
+git status                        # What has changed?
+git diff                          # See exact changes (unstaged)
+git add file.txt                  # Stage specific file
+git add .                         # Stage everything (use carefully)
+git commit -m "Add login feature" # Save a snapshot with a message
+
+# --- Viewing history ---
+git log                           # Full commit history
+git log --oneline --graph         # Compact visual history
+git show abc1234                  # Details of a specific commit
+
+# --- Syncing with remote ---
+git remote add origin https://github.com/user/repo.git
+git push -u origin main           # Upload commits
+git pull                          # Download and merge remote changes
+git fetch                         # Download without merging
+\end{lstlisting}
+\end{practical}
+
+\section{Branching}
+
+\begin{concept}
+A \keyterm{branch} is an independent line of development. Branches let multiple people
+work on different features simultaneously without interfering with each other.
+
+The default branch is typically called \texttt{main} (or \texttt{master} in older repos).
+\end{concept}
+
+\begin{lstlisting}[language=bash]
+# Create and switch to a new branch
+git checkout -b feature/login
+
+# List branches
+git branch                  # Local branches
+git branch -a               # All (including remote)
+
+# Switch branches
+git checkout main
+
+# Merge a branch into current branch
+git merge feature/login
+
+# Delete a branch (after merging)
+git branch -d feature/login
+\end{lstlisting}
+
+\subsection{Branching Strategies}
+
+\begin{versus}{Git Flow}{Trunk-Based Development}
+  Long-lived feature branches &
+  Short-lived branches (hours, not days) \\
+  Separate develop/release/hotfix branches &
+  Single \texttt{main} branch, feature flags \\
+  Good for scheduled releases &
+  Good for continuous deployment \\
+  More complex, slower &
+  Simpler, faster feedback loops \\
+\end{versus}
+
+\section{Handling Conflicts}
+
+\begin{concept}
+A \keyterm{merge conflict} occurs when two branches change the same line of the same file.
+Git cannot decide which version to keep, so it asks you to resolve it manually.
+\end{concept}
+
+When a conflict occurs, the file will contain markers:
+
+\begin{lstlisting}
+<<<<<<< HEAD
+your version of the code
+=======
+their version of the code
+>>>>>>> feature/login
+\end{lstlisting}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# After a conflict:
+# 1. Open the conflicted file(s)
+# 2. Choose which code to keep (remove the markers)
+# 3. Stage and commit
+git add resolved-file.txt
+git commit -m "Resolve merge conflict in login handler"
+\end{lstlisting}
+\end{practical}
+
+\section{Undoing Things}
+
+\begin{lstlisting}[language=bash]
+# Unstage a file (keep changes in working directory)
+git restore --staged file.txt
+
+# Discard changes in working directory (DESTRUCTIVE)
+git restore file.txt
+
+# Undo the last commit but keep changes staged
+git reset --soft HEAD~1
+
+# Create a new commit that undoes a previous one (safe for shared history)
+git revert abc1234
+\end{lstlisting}
+
+\begin{warning}
+\textbf{Never rewrite history on shared branches.} Commands like
+\texttt{git reset --hard}, \texttt{git push --force}, and \texttt{git rebase}
+on \texttt{main} can destroy other people's work. Only use these on your own
+local/feature branches.
+\end{warning}
+
+\section{GitHub / GitLab / Remote Platforms}
+
+\begin{concept}
+Git is the tool; \textbf{GitHub}, \textbf{GitLab}, and \textbf{Bitbucket} are platforms
+that host Git repositories and add collaboration features:
+
+\begin{itemize}[nosep]
+  \item \textbf{Pull Requests / Merge Requests} --- Propose changes for review before merging
+  \item \textbf{Issues} --- Track bugs and feature requests
+  \item \textbf{Actions / CI Pipelines} --- Automate testing and deployment
+  \item \textbf{Code Review} --- Teammates comment on your changes line-by-line
+\end{itemize}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}How Git Stores Data}]
+Git does not store diffs---it stores \textbf{snapshots}. Each commit is a complete
+snapshot of every file at that point in time, referenced by a SHA-1 hash
+(e.g., \texttt{a1b2c3d}).
+
+Internally, Git uses four object types:
+\begin{itemize}[nosep]
+  \item \textbf{blob} --- The contents of a single file
+  \item \textbf{tree} --- A directory listing (names + references to blobs and subtrees)
+  \item \textbf{commit} --- A snapshot (tree reference + parent commits + metadata)
+  \item \textbf{tag} --- A named reference to a specific commit
+\end{itemize}
+
+Git is extremely space-efficient because identical files share the same blob,
+and it uses compression (packfiles) for storage.
+\end{deepdive}

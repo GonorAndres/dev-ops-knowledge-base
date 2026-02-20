@@ -1,0 +1,108 @@
+\chapter{Security}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Security Is Not Optional}]
+Security is not a feature you add later---it is a quality that must be present
+from the start. A single vulnerability can expose user data, incur legal liability,
+and destroy trust. The cost of preventing security issues is a fraction of the cost
+of recovering from a breach.
+\end{concept}
+
+\section{OWASP Top 10: The Most Common Vulnerabilities}
+
+\begin{concept}
+The \keyterm{OWASP Top 10} is the industry-standard list of the most critical
+web application security risks:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Broken Access Control} --- Users accessing data/actions they shouldn't
+  \item \textbf{Cryptographic Failures} --- Weak encryption, exposed secrets
+  \item \textbf{Injection} --- Untrusted data executed as code (SQL injection, XSS)
+  \item \textbf{Insecure Design} --- Flawed architecture, missing security controls
+  \item \textbf{Security Misconfiguration} --- Default passwords, unnecessary features enabled
+  \item \textbf{Vulnerable Components} --- Using outdated libraries with known CVEs
+  \item \textbf{Authentication Failures} --- Weak passwords, missing MFA, session issues
+  \item \textbf{Data Integrity Failures} --- Untrusted pipelines, unsigned updates
+  \item \textbf{Logging Failures} --- Not detecting or recording breaches
+  \item \textbf{Server-Side Request Forgery (SSRF)} --- Making the server fetch malicious URLs
+\end{enumerate}
+\end{concept}
+
+\section{SQL Injection}
+
+\begin{warning}
+\textbf{Never} concatenate user input into SQL queries:
+\begin{lstlisting}[language=Python]
+# VULNERABLE - attacker can input: ' OR 1=1; DROP TABLE users; --
+query = f"SELECT * FROM users WHERE name = '{user_input}'"
+\end{lstlisting}
+
+Always use \textbf{parameterized queries}:
+\begin{lstlisting}[language=Python]
+# SAFE - input is treated as data, never as code
+cursor.execute("SELECT * FROM users WHERE name = %s", (user_input,))
+\end{lstlisting}
+\end{warning}
+
+\section{Cross-Site Scripting (XSS)}
+
+\begin{concept}
+\keyterm{XSS} occurs when an attacker injects JavaScript into a page that other users view.
+The malicious script runs in the victim's browser with full access to their session.
+
+Prevention: always \textbf{escape} user-generated content before rendering it as HTML.
+Modern frameworks (React, Vue) do this automatically for most cases.
+\end{concept}
+
+\section{HTTPS Everywhere}
+
+\begin{concept}
+\keyterm{HTTPS} encrypts all traffic between client and server using TLS.
+Without it, anyone on the network (coffee shop WiFi, ISP) can read and modify the data.
+
+In production: always use HTTPS. Use Let's Encrypt for free certificates.
+Redirect all HTTP traffic to HTTPS.
+\end{concept}
+
+\section{Secrets Management}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# BAD: secrets in code or environment files committed to Git
+DATABASE_URL="postgres://admin:password123@prod-db:5432/app"
+
+# GOOD: use a secrets manager
+# AWS Secrets Manager, HashiCorp Vault, GCP Secret Manager
+# Or at minimum: encrypted environment variables in CI/CD
+\end{lstlisting}
+\end{practical}
+
+\section{Defense in Depth}
+
+\begin{concept}
+No single security measure is sufficient. Layer defenses:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Network}: Firewalls, VPNs, private subnets, security groups
+  \item \textbf{Application}: Input validation, parameterized queries, CSRF tokens
+  \item \textbf{Authentication}: MFA, strong password policies, account lockout
+  \item \textbf{Authorization}: Principle of least privilege, RBAC
+  \item \textbf{Data}: Encryption at rest and in transit, data masking
+  \item \textbf{Monitoring}: Intrusion detection, audit logs, anomaly detection
+  \item \textbf{Incident Response}: Documented plan for when (not if) a breach occurs
+\end{enumerate}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}The Principle of Least Privilege}]
+Every user, service, and process should have the \emph{minimum} permissions
+needed to do its job. Nothing more.
+
+Examples:
+\begin{itemize}[nosep]
+  \item A web server that only reads from a database should have a read-only database user
+  \item A CI/CD pipeline should not have admin access to production
+  \item A container should not run as root
+  \item An IAM role for a Lambda function should only access the specific S3 bucket it needs
+\end{itemize}
+
+If a component is compromised, least privilege limits the blast radius.
+\end{deepdive}

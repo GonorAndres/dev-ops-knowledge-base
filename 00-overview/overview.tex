@@ -1,0 +1,105 @@
+\chapter{The Development Landscape}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Why This Exists}]
+Software development is not one skill---it is an \keyterm{ecosystem} of interconnected disciplines.
+Understanding how they fit together is more valuable than mastering any single one in isolation.
+This book maps the entire terrain so you can navigate it with confidence.
+\end{concept}
+
+\section{The Journey from Idea to Production}
+
+Every piece of software you use---from a banking app to a social network---follows roughly the same lifecycle.
+Understanding this lifecycle is the single most important mental model in software development.
+
+\begin{enumerate}[leftmargin=2cm, label=\textbf{Stage \arabic*:}]
+  \item \textbf{Write Code} --- A developer writes instructions in a programming language.
+        The code lives in files on their computer.
+  \item \textbf{Track Changes} --- Version control (Git) records every change, enabling
+        collaboration and rollback.
+  \item \textbf{Test} --- Automated tests verify the code works correctly before anyone
+        else sees it.
+  \item \textbf{Build} --- The code is compiled or packaged into a format that machines can run.
+  \item \textbf{Deploy} --- The built software is placed onto servers where users can access it.
+  \item \textbf{Monitor} --- The running system is watched for errors, slow performance,
+        or unusual behavior.
+  \item \textbf{Iterate} --- Feedback from monitoring and users drives the next round of changes.
+\end{enumerate}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}The Simplest Possible Pipeline}]
+This is a real (minimal) workflow you might use on day one:
+\begin{lstlisting}[language=bash]
+# 1. Write code
+echo 'print("hello world")' > app.py
+
+# 2. Track changes
+git add app.py && git commit -m "initial commit"
+
+# 3. Test
+python app.py   # Does it print "hello world"?
+
+# 4. Build (Python doesn't need compilation, but many languages do)
+# 5. Deploy (for now, just running it IS deploying)
+python app.py
+
+# 6. Monitor (check if it ran without errors)
+echo $?   # 0 means success
+\end{lstlisting}
+\end{practical}
+
+\section{The Six Pillars}
+
+This book is organized around six major areas. Each one answers a different question:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l X l}
+\toprule
+\textbf{Part} & \textbf{Question It Answers} & \textbf{Key Skills} \\
+\midrule
+Foundations      & How do I interact with computers as a developer?  & Terminal, Git, Languages \\
+Web Development  & How do applications serve users over the internet? & HTTP, Frontend, Backend, DBs \\
+DevOps \& Cloud  & How do I automate deployment and infrastructure?   & CI/CD, Docker, K8s, Cloud \\
+Production       & How do I keep systems secure, fast, and reliable?  & Security, SRE, Networking \\
+Engineering      & How do I write code that scales and lasts?         & Patterns, Architecture, Tests \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}How DevOps Changed Everything}]
+Historically, ``development'' and ``operations'' were separate teams.
+Developers wrote code; operations teams deployed and maintained it.
+The handoff was slow, error-prone, and created an adversarial dynamic
+(``it works on my machine'' vs.\ ``your code keeps crashing production'').
+
+\textbf{DevOps} (coined around 2008--2009) merged these responsibilities.
+The core insight: \emph{the people who build the software should also be
+responsible for running it}. This led to:
+
+\begin{itemize}[nosep]
+  \item \textbf{Infrastructure as Code} --- servers described in config files, not manual setup
+  \item \textbf{Continuous Integration/Delivery} --- automated testing and deployment
+  \item \textbf{Monitoring as a first-class concern} --- not an afterthought
+  \item \textbf{Shared ownership} --- developers carry pagers too
+\end{itemize}
+\end{deepdive}
+
+\section{How to Use This Book}
+
+Each chapter uses three levels of depth, marked by colored boxes:
+
+\begin{concept}
+\textbf{Concept boxes} give you the mental model---the ``why'' and ``what.''
+Read these first to build intuition.
+\end{concept}
+
+\begin{practical}
+\textbf{Practical boxes} show real commands and examples you can run.
+These are the ``how.''
+\end{practical}
+
+\begin{deepdive}
+\textbf{Deep Dive boxes} go further into the internals.
+Skip these on first read; return when you want deeper understanding.
+\end{deepdive}
+
+You do not need to read linearly. If you already know Git, skip to the chapter you need.
+The Table of Contents links directly to every section.

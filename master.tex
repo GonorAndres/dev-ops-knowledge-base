@@ -1,0 +1,85 @@
+% =============================================================================
+% MASTER DOCUMENT — Dev & Ops: From Zero to Production
+% Compiles all sections into a single book
+% =============================================================================
+\documentclass[
+  11pt,
+  letterpaper,
+  openany,          % Chapters can start on any page
+  twoside=false,    % Single-sided for screen reading
+]{book}
+
+\usepackage{shared/devops-notes}
+
+% ---- Book Metadata ----------------------------------------------------------
+\title{
+  \vspace{-2cm}
+  {\color{primarylight}\rule{\textwidth}{3pt}}\\[0.8cm]
+  {\fontsize{42}{50}\selectfont\bfseries\color{primary}Dev \& Ops}\\[0.3cm]
+  {\fontsize{20}{24}\selectfont\color{darkgray}From Zero to Production}\\[0.5cm]
+  {\color{primarylight}\rule{\textwidth}{3pt}}\\[1cm]
+  {\large\color{medgray}A Complete Knowledge Base for Modern Software Development}
+}
+\author{
+  \textcolor{darkgray}{Andres Tejada}\\[0.3cm]
+  \small\textcolor{medgray}{Built iteratively with Claude Code}
+}
+\date{\textcolor{medgray}{Last compiled: \today}}
+
+\begin{document}
+
+% ---- Front Matter -----------------------------------------------------------
+\frontmatter
+\maketitle
+\tableofcontents
+
+% ---- Main Content -----------------------------------------------------------
+\mainmatter
+
+% PART I: THE BIG PICTURE
+\part{The Big Picture}
+\input{00-overview/overview}
+
+% PART II: FOUNDATIONS
+\part{Foundations}
+\input{01-foundations/terminal-cli}
+\input{01-foundations/git-version-control}
+\input{01-foundations/programming-fundamentals}
+\input{01-foundations/environments-package-managers}
+
+% PART III: WEB DEVELOPMENT
+\part{Web Development}
+\input{02-web-development/how-the-web-works}
+\input{02-web-development/frontend}
+\input{02-web-development/backend}
+\input{02-web-development/apis}
+\input{02-web-development/databases}
+\input{02-web-development/authentication}
+
+% PART IV: DEVOPS & CLOUD
+\part{DevOps \& Cloud}
+\input{03-devops/cicd}
+\input{03-devops/docker}
+\input{03-devops/kubernetes}
+\input{03-devops/cloud-providers}
+\input{03-devops/infrastructure-as-code}
+\input{03-devops/monitoring-observability}
+
+% PART V: PRODUCTION & SCALE
+\part{Production \& Scale}
+\input{04-production/security}
+\input{04-production/performance}
+\input{04-production/reliability-sre}
+\input{04-production/networking}
+
+% PART VI: SOFTWARE ENGINEERING PRACTICE
+\part{Software Engineering Practice}
+\input{05-software-engineering/design-patterns}
+\input{05-software-engineering/architecture}
+\input{05-software-engineering/testing}
+\input{05-software-engineering/agile-workflows}
+
+% ---- Back Matter ------------------------------------------------------------
+\backmatter
+
+\end{document}

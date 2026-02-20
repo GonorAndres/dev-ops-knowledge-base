@@ -1,0 +1,128 @@
+\chapter{Networking Fundamentals}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}How Computers Talk}]
+Every interaction in software---loading a webpage, calling an API, deploying code---happens
+over a \keyterm{network}. Understanding networking basics is essential for debugging
+deployment issues, configuring cloud infrastructure, and designing distributed systems.
+\end{concept}
+
+\section{The OSI Model (Simplified)}
+
+\begin{concept}
+Network communication happens in layers. You mainly need to care about layers 3, 4, and 7:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{c l X}
+\toprule
+\textbf{Layer} & \textbf{Name} & \textbf{What It Does} \\
+\midrule
+7 & Application  & HTTP, DNS, SMTP --- protocols your app uses directly \\
+4 & Transport    & TCP (reliable, ordered) vs UDP (fast, no guarantees) \\
+3 & Network      & IP addresses, routing between networks \\
+2 & Data Link    & MAC addresses, local network (Ethernet, WiFi) \\
+1 & Physical     & Cables, radio waves, electrical signals \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\section{IP Addresses and Ports}
+
+\begin{concept}
+An \keyterm{IP address} identifies a machine on a network. A \keyterm{port} identifies
+a specific service on that machine.
+
+Together: \texttt{192.168.1.100:8000} = ``machine 192.168.1.100, service on port 8000.''
+
+Well-known ports:
+\begin{itemize}[nosep]
+  \item 80 --- HTTP
+  \item 443 --- HTTPS
+  \item 22 --- SSH
+  \item 5432 --- PostgreSQL
+  \item 3306 --- MySQL
+  \item 6379 --- Redis
+\end{itemize}
+\end{concept}
+
+\section{TCP vs.\ UDP}
+
+\begin{versus}{TCP (Transmission Control Protocol)}{UDP (User Datagram Protocol)}
+  Connection-oriented (handshake first) &
+  Connectionless (fire and forget) \\
+  Guarantees delivery and order &
+  No delivery guarantee \\
+  Slower due to overhead &
+  Faster, lower latency \\
+  HTTP, SSH, databases, file transfer &
+  Video streaming, gaming, DNS queries \\
+\end{versus}
+
+\section{DNS, Firewalls, and VPNs}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Network Debugging Commands}]
+\begin{lstlisting}[language=bash]
+# DNS lookup
+nslookup google.com
+dig google.com
+
+# Check connectivity
+ping google.com             # Basic reachability
+traceroute google.com       # Path packets take
+
+# Check if a port is open
+nc -zv localhost 5432       # Is PostgreSQL listening?
+curl -v http://localhost:8000  # Is the web server responding?
+
+# See network connections
+ss -tlnp                    # Listening TCP ports
+netstat -tlnp               # Alternative (older)
+
+# See your IP address
+ip addr                     # Linux
+ifconfig                    # macOS
+\end{lstlisting}
+\end{practical}
+
+\section{Cloud Networking}
+
+\begin{concept}
+In cloud environments, networking is virtual:
+
+\begin{itemize}[nosep]
+  \item \textbf{VPC} (Virtual Private Cloud): Your own isolated network in the cloud
+  \item \textbf{Subnets}: Segments within a VPC (public = internet-accessible, private = internal only)
+  \item \textbf{Security Groups}: Virtual firewalls controlling inbound/outbound traffic per resource
+  \item \textbf{NAT Gateway}: Lets private resources access the internet without being directly reachable
+  \item \textbf{Load Balancer}: Distributes traffic across multiple instances
+\end{itemize}
+
+A typical production setup: public subnet (load balancer) $\rightarrow$ private subnet (app servers)
+$\rightarrow$ private subnet (databases). Databases are never directly accessible from the internet.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}CIDR Notation and Subnetting}]
+IP addresses are divided into networks using \keyterm{CIDR} (Classless Inter-Domain Routing):
+
+\texttt{10.0.0.0/16} means:
+\begin{itemize}[nosep]
+  \item First 16 bits are the network part (10.0)
+  \item Remaining 16 bits are for host addresses
+  \item Range: 10.0.0.0 -- 10.0.255.255 (65,536 addresses)
+\end{itemize}
+
+Common CIDR blocks:
+\begin{itemize}[nosep]
+  \item \texttt{/8} = 16.7M addresses (e.g., \texttt{10.0.0.0/8})
+  \item \texttt{/16} = 65,536 addresses (e.g., \texttt{10.0.0.0/16})
+  \item \texttt{/24} = 256 addresses (e.g., \texttt{10.0.1.0/24})
+  \item \texttt{/32} = 1 address (a single host)
+\end{itemize}
+
+Private IP ranges (not routable on the internet):
+\begin{itemize}[nosep]
+  \item \texttt{10.0.0.0/8}
+  \item \texttt{172.16.0.0/12}
+  \item \texttt{192.168.0.0/16}
+\end{itemize}
+\end{deepdive}

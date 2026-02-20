@@ -1,0 +1,164 @@
+\chapter{Frontend Development}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is the Frontend?}]
+The \keyterm{frontend} is everything the user sees and interacts with in their browser.
+It is built with HTML (structure), CSS (style), and JavaScript (behavior).
+
+Modern frontend development uses \keyterm{frameworks} (React, Vue, Svelte, Angular)
+that manage UI complexity through \emph{components}---reusable, self-contained pieces of interface.
+\end{concept}
+
+\section{HTML: Structure}
+
+\begin{lstlisting}[language=HTML]
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My App</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/about">About</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Welcome</h1>
+    <p>This is a paragraph.</p>
+    <button id="cta">Click Me</button>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+\end{lstlisting}
+
+\begin{concept}
+HTML is \keyterm{semantic}---tags describe \emph{meaning}, not appearance.
+Use \texttt{<nav>} for navigation, \texttt{<article>} for content, \texttt{<button>} for actions.
+This helps accessibility (screen readers) and SEO (search engines).
+\end{concept}
+
+\section{CSS: Presentation}
+
+\begin{lstlisting}[language=bash]
+/* Select by element, class, or ID */
+h1 { color: #1B4F72; font-size: 2rem; }
+.card { padding: 1rem; border: 1px solid #ddd; border-radius: 8px; }
+#cta { background: #E67E22; color: white; }
+
+/* Layout with Flexbox */
+.container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .container { flex-direction: column; }
+}
+\end{lstlisting}
+
+\begin{concept}
+Modern CSS layout tools:
+\begin{itemize}[nosep]
+  \item \textbf{Flexbox} --- One-dimensional layout (row OR column). Best for navigation bars, card rows, centering.
+  \item \textbf{Grid} --- Two-dimensional layout (rows AND columns). Best for page layouts, dashboards.
+\end{itemize}
+\end{concept}
+
+\section{JavaScript in the Browser}
+
+\begin{lstlisting}[language=bash]
+// DOM manipulation: interact with HTML elements
+const button = document.getElementById('cta');
+button.addEventListener('click', () => {
+  alert('Button clicked!');
+});
+
+// Fetch data from an API
+async function loadUsers() {
+  const response = await fetch('/api/users');
+  const users = await response.json();
+  console.log(users);
+}
+
+// Modify the page dynamically
+const list = document.createElement('ul');
+users.forEach(user => {
+  const item = document.createElement('li');
+  item.textContent = user.name;
+  list.appendChild(item);
+});
+document.body.appendChild(list);
+\end{lstlisting}
+
+\section{Modern Frontend Frameworks}
+
+\begin{concept}
+Frameworks solve the problem of keeping the UI in sync with data.
+Without them, you manually update the DOM whenever data changes---error-prone at scale.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Framework} & \textbf{Approach} & \textbf{Key Idea} \\
+\midrule
+React      & Component library    & UI = function of state. Virtual DOM diffing. \\
+Vue        & Progressive framework & Template-based, reactive data binding \\
+Svelte     & Compiler             & No runtime---compiles to vanilla JS \\
+Angular    & Full framework       & Opinionated, batteries-included, TypeScript-first \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\subsection{React Example (Conceptual)}
+
+\begin{lstlisting}[language=bash]
+// A React component is a function that returns UI
+function UserCard({ name, email }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div className="card">
+      <h3>{name}</h3>
+      {isExpanded && <p>{email}</p>}
+      <button onClick={() => setIsExpanded(!isExpanded)}>
+        {isExpanded ? 'Less' : 'More'}
+      </button>
+    </div>
+  );
+}
+\end{lstlisting}
+
+\section{Build Tools \& Bundlers}
+
+\begin{concept}
+Browsers cannot run frameworks directly. \keyterm{Build tools} transform your code:
+\begin{itemize}[nosep]
+  \item \textbf{Transpile} --- Convert modern JS/TypeScript to browser-compatible JS
+  \item \textbf{Bundle} --- Combine hundreds of files into a few optimized bundles
+  \item \textbf{Minify} --- Remove whitespace and shorten variable names for smaller files
+  \item \textbf{Tree-shake} --- Remove unused code
+\end{itemize}
+
+Common tools: \textbf{Vite} (fast, modern default), Webpack (mature, configurable), esbuild (extremely fast).
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Server-Side Rendering (SSR) vs.\ Single-Page Applications (SPA)}]
+\textbf{SPA}: The server sends a minimal HTML shell. JavaScript downloads, then renders
+everything client-side. Fast navigation after initial load, but slow first paint and
+poor SEO.
+
+\textbf{SSR}: The server renders the full HTML for each page. Fast first paint, good SEO,
+but each navigation requires a server round-trip.
+
+\textbf{Modern hybrids} (Next.js, Nuxt, SvelteKit): Server-render the first page,
+then ``hydrate'' to become an SPA for subsequent navigation. Best of both worlds,
+but more complexity.
+\end{deepdive}

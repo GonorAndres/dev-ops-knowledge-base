@@ -1,0 +1,180 @@
+\chapter{Kubernetes}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Container Orchestration}]
+Docker runs containers on \emph{one} machine. In production, you need containers running
+across \emph{many} machines, automatically scaling, self-healing, and load-balancing.
+
+\keyterm{Kubernetes} (K8s) is the industry-standard container orchestrator.
+It manages the lifecycle of containerized applications at scale.
+
+Think of Docker as running a single restaurant kitchen.
+Kubernetes manages a chain of restaurants across the country.
+\end{concept}
+
+\section{Core Concepts}
+
+\begin{concept}
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Concept} & \textbf{What It Is} \\
+\midrule
+\textbf{Cluster}    & The entire Kubernetes system: control plane + worker nodes \\
+\textbf{Node}       & A single machine (physical or VM) that runs containers \\
+\textbf{Pod}        & The smallest deployable unit. One or more containers that share network/storage \\
+\textbf{Deployment}  & Declares ``I want 3 replicas of this Pod running.'' Handles updates and rollbacks \\
+\textbf{Service}    & A stable network endpoint that routes traffic to Pods (which come and go) \\
+\textbf{Namespace}  & Logical isolation within a cluster (dev, staging, production) \\
+\textbf{ConfigMap}  & Configuration data (non-secret) injected into Pods \\
+\textbf{Secret}     & Sensitive data (passwords, API keys) stored encrypted \\
+\textbf{Ingress}    & Routes external HTTP/HTTPS traffic to internal Services \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{concept}
+
+\section{Kubernetes in YAML}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Deploying an Application}]
+\begin{lstlisting}[language=yaml]
+# deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app
+spec:
+  replicas: 3                 # Run 3 copies
+  selector:
+    matchLabels:
+      app: my-app
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v1.2.0
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:          # Minimum guaranteed
+              cpu: "100m"
+              memory: "128Mi"
+            limits:            # Maximum allowed
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:      # Is the app ready to receive traffic?
+            httpGet:
+              path: /health
+              port: 8000
+---
+# service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-service
+spec:
+  selector:
+    app: my-app
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP
+\end{lstlisting}
+\end{practical}
+
+\section{Essential kubectl Commands}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# Apply configuration
+kubectl apply -f deployment.yaml
+
+# See what's running
+kubectl get pods
+kubectl get services
+kubectl get deployments
+
+# Details about a resource
+kubectl describe pod my-app-abc123
+
+# View logs
+kubectl logs my-app-abc123
+kubectl logs -f my-app-abc123    # Stream
+
+# Execute command in a pod
+kubectl exec -it my-app-abc123 -- bash
+
+# Scale up/down
+kubectl scale deployment my-app --replicas=5
+
+# Rollback a deployment
+kubectl rollout undo deployment/my-app
+
+# Delete resources
+kubectl delete -f deployment.yaml
+\end{lstlisting}
+\end{practical}
+
+\section{Self-Healing \& Scaling}
+
+\begin{concept}
+Kubernetes automatically:
+\begin{itemize}[nosep]
+  \item \textbf{Restarts} crashed containers
+  \item \textbf{Replaces} Pods on failed nodes
+  \item \textbf{Kills} containers that don't respond to health checks
+  \item \textbf{Scales} horizontally based on CPU/memory usage (HorizontalPodAutoscaler)
+\end{itemize}
+\end{concept}
+
+\begin{lstlisting}[language=yaml]
+# Autoscaling: 2-10 replicas based on CPU usage
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: my-app-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: my-app
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+\end{lstlisting}
+
+\begin{tip}
+You don't need to learn Kubernetes immediately. For small projects, a single server
+with Docker Compose is sufficient. Kubernetes shines when you need multi-service,
+multi-team, auto-scaling production infrastructure.
+\end{tip}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Kubernetes Architecture}]
+A Kubernetes cluster has two parts:
+
+\textbf{Control Plane} (the brain):
+\begin{itemize}[nosep]
+  \item \textbf{API Server} --- All communication goes through here (kubectl, other components)
+  \item \textbf{etcd} --- Distributed key-value store holding all cluster state
+  \item \textbf{Scheduler} --- Decides which node should run a new Pod
+  \item \textbf{Controller Manager} --- Ensures desired state matches actual state (reconciliation loop)
+\end{itemize}
+
+\textbf{Worker Nodes} (the muscles):
+\begin{itemize}[nosep]
+  \item \textbf{kubelet} --- Agent on each node, manages Pods
+  \item \textbf{kube-proxy} --- Network proxy, handles routing to Pods
+  \item \textbf{Container Runtime} --- Actually runs containers (containerd, CRI-O)
+\end{itemize}
+
+The reconciliation loop is the key insight: you declare the \emph{desired state}
+(``3 replicas of my-app''), and Kubernetes continuously works to make reality match.
+\end{deepdive}

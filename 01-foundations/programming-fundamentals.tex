@@ -1,0 +1,191 @@
+\chapter{Programming Fundamentals}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is Programming?}]
+Programming is writing \keyterm{instructions} that a computer executes.
+These instructions are written in a \keyterm{programming language}---a formal language
+with strict syntax rules that translates human intent into machine operations.
+
+At the lowest level, computers only understand binary (0s and 1s).
+Programming languages are layers of abstraction that let us think in human terms.
+\end{concept}
+
+\section{How Code Runs}
+
+There are two main approaches to turning your code into something a machine can execute:
+
+\begin{versus}{Compiled Languages}{Interpreted Languages}
+  Code translated to machine code \emph{before} running &
+  Code executed line-by-line at runtime \\
+  Fast execution, slow build step &
+  Slower execution, instant start \\
+  Errors caught at compile time &
+  Errors found at runtime \\
+  C, C++, Go, Rust, Java &
+  Python, JavaScript, Ruby, PHP \\
+\end{versus}
+
+\begin{tip}
+Modern boundaries are blurry: Java compiles to bytecode then uses JIT (Just-In-Time)
+compilation; Python can be compiled with Cython; JavaScript engines (V8) do JIT compilation.
+\end{tip}
+
+\section{Universal Concepts}
+
+Regardless of language, every program deals with the same building blocks:
+
+\subsection{Variables and Types}
+
+\begin{lstlisting}[language=Python]
+# Variables store data
+name = "Andres"          # String (text)
+age = 25                 # Integer (whole number)
+gpa = 3.85               # Float (decimal number)
+is_student = True        # Boolean (true/false)
+courses = ["Math", "CS"] # List/Array (ordered collection)
+\end{lstlisting}
+
+\subsection{Control Flow}
+
+\begin{lstlisting}[language=Python]
+# Conditional: do different things based on conditions
+if age >= 18:
+    print("Adult")
+elif age >= 13:
+    print("Teenager")
+else:
+    print("Child")
+
+# Loops: repeat actions
+for course in courses:
+    print(f"Enrolled in: {course}")
+
+while attempts < 3:
+    try_login()
+    attempts += 1
+\end{lstlisting}
+
+\subsection{Functions}
+
+\begin{concept}
+A \keyterm{function} is a reusable block of code. Functions are the primary tool
+for organizing code---they encapsulate logic, accept inputs (parameters),
+and produce outputs (return values).
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+def calculate_premium(age, risk_factor):
+    """Calculate insurance premium based on age and risk."""
+    base_rate = 100
+    age_multiplier = 1 + (age - 25) * 0.02
+    return base_rate * age_multiplier * risk_factor
+
+# Using the function
+premium = calculate_premium(30, 1.5)
+\end{lstlisting}
+
+\subsection{Data Structures}
+
+\begin{concept}
+\keyterm{Data structures} organize data for efficient access and modification.
+Choosing the right one is a core programming skill.
+\end{concept}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Structure} & \textbf{Good For} & \textbf{Example} \\
+\midrule
+Array/List     & Ordered sequences, iteration       & \texttt{[1, 2, 3, 4]} \\
+Dictionary/Map & Key-value lookups                   & \texttt{\{"name": "Andres", "age": 25\}} \\
+Set            & Unique items, membership testing    & \texttt{\{1, 2, 3\}} (no duplicates) \\
+Stack          & Last-in-first-out (undo, parsing)   & Browser back button \\
+Queue          & First-in-first-out (task processing) & Print queue, message queues \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Object-Oriented Programming (OOP)}
+
+\begin{concept}
+OOP organizes code around \keyterm{objects}---bundles of data (attributes) and behavior (methods).
+A \keyterm{class} is the blueprint; an \keyterm{object} is an instance of that blueprint.
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+class Policy:
+    def __init__(self, holder_name, premium):
+        self.holder_name = holder_name  # Attribute
+        self.premium = premium
+        self.is_active = True
+
+    def cancel(self):                   # Method
+        self.is_active = False
+        return f"Policy for {self.holder_name} cancelled"
+
+# Create an object (instance)
+policy = Policy("Andres", 250.00)
+print(policy.cancel())
+\end{lstlisting}
+
+The four pillars of OOP:
+\begin{itemize}[nosep]
+  \item \textbf{Encapsulation} --- Hide internal details, expose a clean interface
+  \item \textbf{Inheritance} --- Create new classes based on existing ones
+  \item \textbf{Polymorphism} --- Same interface, different implementations
+  \item \textbf{Abstraction} --- Model real-world concepts at the right level of detail
+\end{itemize}
+
+\section{Choosing a Language}
+
+There is no ``best'' language---only the best language for a given task.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Domain} & \textbf{Common Choices} \\
+\midrule
+Web Frontend     & JavaScript, TypeScript \\
+Web Backend      & Python, JavaScript/Node.js, Go, Java, C\# \\
+Data Science/ML  & Python, R, Julia \\
+Mobile           & Swift (iOS), Kotlin (Android), React Native, Flutter/Dart \\
+Systems/Infra    & Go, Rust, C, C++ \\
+DevOps/Scripting & Python, Bash, Go \\
+Actuarial/Finance & Python, R, SQL, VBA (legacy) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tip}
+As an actuarial science graduate, \textbf{Python} is your most versatile starting point.
+It dominates data analysis, has excellent web frameworks (FastAPI, Django), is the
+standard for DevOps scripting, and has a gentle learning curve.
+\end{tip}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Static vs.\ Dynamic Typing}]
+\textbf{Static typing} (Go, Java, TypeScript, Rust): Variable types are declared and
+checked at compile time. The compiler catches type errors before the code runs.
+
+\begin{lstlisting}[language=bash]
+// Go: must declare types
+var age int = 25
+var name string = "Andres"
+// age = "thirty"  --> COMPILE ERROR
+\end{lstlisting}
+
+\textbf{Dynamic typing} (Python, JavaScript, Ruby): Types are checked at runtime.
+More flexible but errors appear later.
+
+\begin{lstlisting}[language=Python]
+# Python: types inferred at runtime
+age = 25
+age = "thirty"    # No error... until you try math on it
+\end{lstlisting}
+
+\textbf{Type hints} (Python 3.5+, TypeScript) bridge the gap: optional type annotations
+that tools check without requiring compilation.
+
+\begin{lstlisting}[language=Python]
+def calculate_premium(age: int, factor: float) -> float:
+    return 100 * age * factor
+\end{lstlisting}
+\end{deepdive}

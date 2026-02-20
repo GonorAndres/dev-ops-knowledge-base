@@ -1,0 +1,125 @@
+\chapter{Monitoring \& Observability}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}You Can't Fix What You Can't See}]
+\keyterm{Monitoring} answers: ``Is the system healthy right now?''\\
+\keyterm{Observability} answers: ``Why is the system broken?''
+
+Monitoring tells you \emph{what} is wrong. Observability helps you understand \emph{why},
+even for problems you didn't anticipate. Both are essential in production.
+\end{concept}
+
+\section{The Three Pillars of Observability}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Pillar} & \textbf{Tools} & \textbf{What It Captures} \\
+\midrule
+\textbf{Metrics}  & Prometheus, Grafana, Datadog & Numeric time-series: request rate, error rate, latency, CPU usage \\
+\textbf{Logs}     & ELK Stack, Loki, CloudWatch  & Timestamped text events: errors, warnings, audit trails \\
+\textbf{Traces}   & Jaeger, Zipkin, OpenTelemetry & Request flow across services: where time is spent, which service failed \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Key Metrics: The Four Golden Signals}
+
+\begin{concept}
+Google's SRE team defines four signals that matter for every service:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Latency} --- How long requests take (p50, p95, p99)
+  \item \textbf{Traffic} --- How many requests per second (throughput)
+  \item \textbf{Errors} --- Percentage of requests that fail (error rate)
+  \item \textbf{Saturation} --- How ``full'' the service is (CPU, memory, queue depth)
+\end{enumerate}
+\end{concept}
+
+\section{Alerting}
+
+\begin{concept}
+Alerts notify humans when something needs attention. Good alerting:
+
+\begin{itemize}[nosep]
+  \item Alerts on \textbf{symptoms} (error rate > 1\%), not causes (CPU > 80\%)
+  \item Has clear \textbf{severity levels}: page (wake someone up) vs.\ ticket (fix tomorrow)
+  \item Includes \textbf{runbooks}: step-by-step instructions for resolving the alert
+  \item Avoids \textbf{alert fatigue}: too many alerts = all alerts get ignored
+\end{itemize}
+\end{concept}
+
+\section{Logging Best Practices}
+
+\begin{practical}
+\begin{lstlisting}[language=Python]
+import logging
+import json
+
+# Structured logging (machine-parseable)
+logger = logging.getLogger(__name__)
+
+def process_order(order_id, user_id):
+    logger.info("Processing order", extra={
+        "order_id": order_id,
+        "user_id": user_id,
+        "action": "order_process_start"
+    })
+
+    try:
+        result = charge_payment(order_id)
+        logger.info("Payment charged", extra={
+            "order_id": order_id,
+            "amount": result.amount,
+            "action": "payment_success"
+        })
+    except PaymentError as e:
+        logger.error("Payment failed", extra={
+            "order_id": order_id,
+            "error": str(e),
+            "action": "payment_failure"
+        })
+        raise
+\end{lstlisting}
+\end{practical}
+
+\begin{tip}
+Use \textbf{structured logging} (JSON format) instead of plain text.
+Structured logs can be searched, filtered, and aggregated programmatically.
+``grep'' through text logs does not scale.
+\end{tip}
+
+\section{Dashboards}
+
+\begin{concept}
+A good dashboard answers one question at a glance:
+
+\begin{itemize}[nosep]
+  \item \textbf{Service dashboard}: Is this service healthy? (golden signals)
+  \item \textbf{Infrastructure dashboard}: Are our servers/containers/pods healthy?
+  \item \textbf{Business dashboard}: Are users doing what we expect? (signups, purchases)
+\end{itemize}
+
+Grafana is the most common open-source dashboarding tool, typically paired with
+Prometheus for metrics collection.
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Distributed Tracing}]
+In a microservices architecture, a single user request might touch 5--10 services.
+When something is slow, which service caused it?
+
+\keyterm{Distributed tracing} assigns a unique \textbf{trace ID} to each request
+and tracks it across every service:
+
+\begin{lstlisting}
+Trace ID: abc-123
+  |-- Service A (API Gateway)    [10ms]
+  |   |-- Service B (User Auth)  [5ms]
+  |   |-- Service C (Orders)     [200ms]  <-- SLOW!
+  |       |-- Service D (Database) [195ms] <-- ROOT CAUSE
+  |-- Service E (Notifications)  [3ms]
+\end{lstlisting}
+
+\textbf{OpenTelemetry} is the industry-standard framework for instrumenting
+applications with metrics, logs, and traces. It's vendor-neutral and supports
+all major languages.
+\end{deepdive}

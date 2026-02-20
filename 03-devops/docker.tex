@@ -1,0 +1,184 @@
+\chapter{Docker \& Containers}
+\label{ch:docker}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}The ``It Works on My Machine'' Killer}]
+A \keyterm{container} packages an application with \emph{everything} it needs to run:
+code, runtime, libraries, system tools, and configuration. It runs identically
+on any machine---your laptop, a CI server, or production.
+
+\keyterm{Docker} is the tool that creates and runs containers.
+It solved the single biggest problem in deployment: environment inconsistency.
+\end{concept}
+
+\section{Containers vs.\ Virtual Machines}
+
+\begin{versus}{Containers}{Virtual Machines}
+  Share the host OS kernel &
+  Each runs its own full OS \\
+  Start in seconds &
+  Start in minutes \\
+  Megabytes in size &
+  Gigabytes in size \\
+  Lightweight, many per host &
+  Heavy, fewer per host \\
+  Less isolation (shared kernel) &
+  Strong isolation (separate kernels) \\
+\end{versus}
+
+\section{Core Concepts}
+
+\begin{concept}
+Three things to understand:
+\begin{itemize}[nosep]
+  \item \textbf{Image} --- A read-only template (like a class). Contains the OS, code, and dependencies.
+  \item \textbf{Container} --- A running instance of an image (like an object). Has its own filesystem, network, processes.
+  \item \textbf{Dockerfile} --- A recipe (text file) that describes how to build an image.
+\end{itemize}
+\end{concept}
+
+\section{Dockerfile}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}A Python Application Dockerfile}]
+\begin{lstlisting}[language=dockerfile]
+# Start from a base image
+FROM python:3.12-slim
+
+# Set working directory inside the container
+WORKDIR /app
+
+# Copy dependency file first (caching optimization)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY . .
+
+# Expose the port the app runs on
+EXPOSE 8000
+
+# Command to run when container starts
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+\end{lstlisting}
+\end{practical}
+
+\section{Essential Docker Commands}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# Build an image from a Dockerfile
+docker build -t my-app:v1 .
+
+# Run a container
+docker run -d -p 8000:8000 --name my-app my-app:v1
+#  -d        = detached (background)
+#  -p 8000:8000 = map host port to container port
+#  --name    = give it a name
+
+# List running containers
+docker ps
+
+# View logs
+docker logs my-app
+docker logs -f my-app    # Follow (stream) logs
+
+# Execute a command inside a running container
+docker exec -it my-app bash
+
+# Stop and remove
+docker stop my-app
+docker rm my-app
+
+# List images
+docker images
+
+# Remove unused resources
+docker system prune
+\end{lstlisting}
+\end{practical}
+
+\section{Docker Compose}
+
+\begin{concept}
+\keyterm{Docker Compose} defines and runs multi-container applications.
+A typical app needs: app server + database + cache. Compose manages all three together.
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}docker-compose.yml}]
+\begin{lstlisting}[language=yaml]
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://user:pass@db:5432/mydb
+      - REDIS_URL=redis://cache:6379
+    depends_on:
+      - db
+      - cache
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: mydb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  cache:
+    image: redis:7-alpine
+
+volumes:
+  pgdata:    # Persistent storage for database
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash]
+# Start everything
+docker compose up -d
+
+# View logs from all services
+docker compose logs -f
+
+# Stop everything
+docker compose down
+
+# Stop and remove volumes (DESTROYS DATA)
+docker compose down -v
+\end{lstlisting}
+\end{practical}
+
+\section{Best Practices}
+
+\begin{itemize}[nosep]
+  \item Use \texttt{.dockerignore} to exclude files from the build context (like \texttt{.gitignore})
+  \item Use multi-stage builds to keep final images small
+  \item Pin base image versions (\texttt{python:3.12-slim}, not \texttt{python:latest})
+  \item Copy dependency files first, then source code (leverages Docker layer caching)
+  \item Run as non-root user inside containers
+  \item Use \texttt{docker compose} for local development, Kubernetes for production
+\end{itemize}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}How Containers Work Under the Hood}]
+Containers are not virtual machines. They use two Linux kernel features:
+
+\textbf{Namespaces} isolate what a process can \emph{see}:
+\begin{itemize}[nosep]
+  \item PID namespace: Container sees only its own processes (PID 1 = your app)
+  \item Network namespace: Container has its own IP address and ports
+  \item Mount namespace: Container has its own filesystem view
+  \item User namespace: Container's ``root'' maps to unprivileged user on host
+\end{itemize}
+
+\textbf{Cgroups} (control groups) limit what a process can \emph{use}:
+\begin{itemize}[nosep]
+  \item CPU limits: Container gets max X\% of CPU
+  \item Memory limits: Container gets max Y MB of RAM
+  \item I/O limits: Throttle disk read/write speed
+\end{itemize}
+
+Docker images use a \textbf{layered filesystem} (OverlayFS). Each Dockerfile instruction
+creates a layer. Shared layers between images are stored only once on disk.
+\end{deepdive}

@@ -1,0 +1,144 @@
+\chapter{Design Patterns}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Reusable Solutions to Common Problems}]
+\keyterm{Design patterns} are proven solutions to problems that arise repeatedly
+in software design. They are not code you copy-paste---they are templates for
+thinking about structure.
+
+Knowing patterns lets you communicate complex ideas in a single word:
+``We should use a Strategy pattern here'' conveys an entire architectural approach.
+\end{concept}
+
+\section{Creational Patterns}
+
+\subsection{Factory}
+
+\begin{concept}
+Create objects without specifying the exact class. The factory decides
+which concrete class to instantiate based on input.
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+class NotificationFactory:
+    @staticmethod
+    def create(channel: str):
+        if channel == "email":
+            return EmailNotification()
+        elif channel == "sms":
+            return SMSNotification()
+        elif channel == "push":
+            return PushNotification()
+        raise ValueError(f"Unknown channel: {channel}")
+
+# Usage: caller doesn't need to know about concrete classes
+notification = NotificationFactory.create("email")
+notification.send("Hello!")
+\end{lstlisting}
+
+\subsection{Singleton}
+
+\begin{concept}
+Ensure a class has only one instance (database connection pool, configuration manager).
+Use sparingly---singletons are essentially global state and make testing harder.
+\end{concept}
+
+\section{Structural Patterns}
+
+\subsection{Adapter}
+
+\begin{concept}
+Make incompatible interfaces work together. Wraps one interface to match another.
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+# Old payment system returns XML
+class LegacyPaymentGateway:
+    def charge_xml(self, xml_data):
+        return "<response><status>ok</status></response>"
+
+# Your app expects JSON
+class PaymentAdapter:
+    def __init__(self):
+        self.legacy = LegacyPaymentGateway()
+
+    def charge(self, amount, currency):
+        xml = f"<charge><amount>{amount}</amount></charge>"
+        result = self.legacy.charge_xml(xml)
+        return {"status": "ok", "amount": amount}  # Translated
+\end{lstlisting}
+
+\section{Behavioral Patterns}
+
+\subsection{Observer (Pub/Sub)}
+
+\begin{concept}
+When something happens, notify all interested parties automatically.
+Decouples the event producer from event consumers.
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+class EventBus:
+    def __init__(self):
+        self.listeners = {}
+
+    def subscribe(self, event_type, callback):
+        self.listeners.setdefault(event_type, []).append(callback)
+
+    def publish(self, event_type, data):
+        for callback in self.listeners.get(event_type, []):
+            callback(data)
+
+# Usage
+bus = EventBus()
+bus.subscribe("order_placed", send_confirmation_email)
+bus.subscribe("order_placed", update_inventory)
+bus.subscribe("order_placed", notify_warehouse)
+
+bus.publish("order_placed", {"order_id": 42})
+# All three functions are called
+\end{lstlisting}
+
+\subsection{Strategy}
+
+\begin{concept}
+Define a family of algorithms, encapsulate each one, and make them interchangeable.
+The client can switch algorithms at runtime.
+\end{concept}
+
+\begin{lstlisting}[language=Python]
+# Different pricing strategies
+def standard_pricing(base_price, quantity):
+    return base_price * quantity
+
+def bulk_pricing(base_price, quantity):
+    discount = 0.1 if quantity > 100 else 0
+    return base_price * quantity * (1 - discount)
+
+def premium_pricing(base_price, quantity):
+    return base_price * quantity * 1.2  # 20% premium
+
+# Strategy is passed in, not hardcoded
+def calculate_order(items, pricing_strategy):
+    return sum(pricing_strategy(item.price, item.qty) for item in items)
+\end{lstlisting}
+
+\begin{tip}
+Don't force patterns where they don't fit. A simple \texttt{if/else} is often clearer
+than a Strategy pattern for two cases. Patterns add value when they reduce complexity,
+not when they add ceremony.
+\end{tip}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}SOLID Principles}]
+Five principles for maintainable object-oriented code:
+
+\begin{itemize}[nosep]
+  \item \textbf{S}ingle Responsibility: Each class/function does one thing
+  \item \textbf{O}pen/Closed: Open for extension, closed for modification
+  \item \textbf{L}iskov Substitution: Subtypes must be substitutable for their base types
+  \item \textbf{I}nterface Segregation: Many small interfaces > one large interface
+  \item \textbf{D}ependency Inversion: Depend on abstractions, not concrete implementations
+\end{itemize}
+
+In practice, Single Responsibility and Dependency Inversion are the most impactful.
+The others follow naturally when you get those two right.
+\end{deepdive}

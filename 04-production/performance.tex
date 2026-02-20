@@ -1,0 +1,136 @@
+\chapter{Performance}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}Why Performance Matters}]
+Performance is user experience. Studies show:
+\begin{itemize}[nosep]
+  \item 100ms delay feels instantaneous
+  \item 1 second delay is noticeable, users stay focused
+  \item 3+ second delay: users start leaving
+  \item Every 100ms of latency costs Amazon 1\% of revenue
+\end{itemize}
+
+Performance is not about raw speed---it's about being \emph{fast enough}
+for your users and \emph{efficient enough} for your budget.
+\end{concept}
+
+\section{Caching}
+
+\begin{concept}
+\keyterm{Caching} stores frequently accessed data closer to where it's needed.
+It is the single most impactful performance technique.
+
+Cache layers (from fast to slow):
+\begin{enumerate}[nosep]
+  \item \textbf{Browser cache}: CSS, JS, images cached locally (Cache-Control headers)
+  \item \textbf{CDN}: Static content served from edge servers near the user (CloudFront, Cloudflare)
+  \item \textbf{Application cache}: Computed results stored in Redis/Memcached
+  \item \textbf{Database cache}: Query results cached by the database engine
+\end{enumerate}
+\end{concept}
+
+\begin{practical}
+\begin{lstlisting}[language=Python]
+import redis
+
+cache = redis.Redis()
+
+def get_user_profile(user_id):
+    # Check cache first
+    cached = cache.get(f"user:{user_id}")
+    if cached:
+        return json.loads(cached)
+
+    # Cache miss: query database
+    user = db.query(User).get(user_id)
+
+    # Store in cache (expires after 5 minutes)
+    cache.setex(f"user:{user_id}", 300, json.dumps(user.to_dict()))
+    return user.to_dict()
+\end{lstlisting}
+\end{practical}
+
+\section{Database Performance}
+
+\begin{concept}
+The database is the most common performance bottleneck:
+
+\begin{itemize}[nosep]
+  \item \textbf{Indexes}: Create indexes on columns you filter/sort by. Without indexes,
+        the database scans every row (O(n)). With indexes, it's O(log n).
+  \item \textbf{N+1 queries}: Fetching a list, then querying each item individually.
+        Fix with JOINs or eager loading.
+  \item \textbf{Connection pooling}: Reuse database connections instead of creating new ones per request.
+  \item \textbf{Read replicas}: Route read queries to copies of the database, reducing load on the primary.
+\end{itemize}
+\end{concept}
+
+\begin{practical}
+\begin{lstlisting}[language=SQL]
+-- Without index: scans all rows (slow for large tables)
+SELECT * FROM orders WHERE user_id = 42;
+
+-- Add an index (one-time operation)
+CREATE INDEX idx_orders_user_id ON orders(user_id);
+
+-- Now the same query uses the index (fast)
+-- Use EXPLAIN to verify
+EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 42;
+\end{lstlisting}
+\end{practical}
+
+\section{Load Balancing}
+
+\begin{concept}
+A \keyterm{load balancer} distributes incoming traffic across multiple server instances.
+This prevents any single server from being overwhelmed and enables horizontal scaling.
+
+Common algorithms:
+\begin{itemize}[nosep]
+  \item \textbf{Round Robin}: Requests go to servers in order (1, 2, 3, 1, 2, 3...)
+  \item \textbf{Least Connections}: Send to the server with fewest active connections
+  \item \textbf{Weighted}: Some servers get more traffic based on capacity
+\end{itemize}
+\end{concept}
+
+\section{Horizontal vs.\ Vertical Scaling}
+
+\begin{versus}{Vertical Scaling (Scale Up)}{Horizontal Scaling (Scale Out)}
+  Bigger machine (more CPU, RAM) &
+  More machines (add instances) \\
+  Simple, no code changes &
+  Requires stateless application design \\
+  Has a ceiling (biggest machine available) &
+  Theoretically infinite \\
+  Single point of failure &
+  Redundant, fault-tolerant \\
+\end{versus}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Profiling Before Optimizing}]
+\textbf{Never optimize without measuring first.} The bottleneck is rarely where you think it is.
+
+\begin{lstlisting}[language=bash]
+# Python: profile CPU usage
+python -m cProfile my_script.py
+
+# Python: profile memory
+pip install memory-profiler
+python -m memory_profiler my_script.py
+
+# Web: measure response times
+curl -o /dev/null -s -w "Total: %{time_total}s\n" http://localhost:8000/api/users
+
+# Database: find slow queries (PostgreSQL)
+SELECT query, mean_exec_time, calls
+FROM pg_stat_statements
+ORDER BY mean_exec_time DESC
+LIMIT 10;
+\end{lstlisting}
+
+The optimization process:
+\begin{enumerate}[nosep]
+  \item \textbf{Measure}: Profile to find the actual bottleneck
+  \item \textbf{Optimize}: Fix the biggest bottleneck
+  \item \textbf{Measure again}: Verify improvement, find the next bottleneck
+  \item \textbf{Repeat}: Until performance is acceptable
+\end{enumerate}
+\end{deepdive}

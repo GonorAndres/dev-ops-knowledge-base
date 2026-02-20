@@ -1,0 +1,122 @@
+\chapter{APIs: Application Programming Interfaces}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}What Is an API?}]
+An \keyterm{API} is a contract between two pieces of software. It defines:
+\emph{``If you send me this kind of request, I will send you back this kind of response.''}
+
+APIs are how services communicate. Your frontend calls your backend's API.
+Your backend calls Stripe's API for payments. Stripe calls your bank's API.
+The entire internet is APIs calling APIs.
+\end{concept}
+
+\section{REST: The Dominant Pattern}
+
+\begin{concept}
+\keyterm{REST} (Representational State Transfer) is a set of conventions for designing APIs:
+
+\begin{itemize}[nosep]
+  \item Resources are identified by URLs (\texttt{/users}, \texttt{/users/42}, \texttt{/users/42/orders})
+  \item HTTP methods define the action (GET = read, POST = create, PUT = update, DELETE = remove)
+  \item Responses are typically JSON
+  \item Stateless: each request contains all information needed to process it
+\end{itemize}
+\end{concept}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}RESTful API Design Example}]
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Action} \\
+\midrule
+GET    & \texttt{/api/users}        & List all users \\
+GET    & \texttt{/api/users/42}     & Get user with ID 42 \\
+POST   & \texttt{/api/users}        & Create a new user \\
+PUT    & \texttt{/api/users/42}     & Update user 42 (full replace) \\
+PATCH  & \texttt{/api/users/42}     & Update user 42 (partial) \\
+DELETE & \texttt{/api/users/42}     & Delete user 42 \\
+GET    & \texttt{/api/users/42/orders} & List orders for user 42 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{lstlisting}[language=bash]
+# Request
+POST /api/users HTTP/1.1
+Content-Type: application/json
+
+{"name": "Andres", "email": "andres@example.com"}
+
+# Response
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id": 42, "name": "Andres", "email": "andres@example.com"}
+\end{lstlisting}
+\end{practical}
+
+\section{JSON: The Language of APIs}
+
+\begin{concept}
+\keyterm{JSON} (JavaScript Object Notation) is the standard data format for APIs.
+It maps directly to data structures in every language:
+
+\begin{lstlisting}
+{
+  "name": "Andres",
+  "age": 25,
+  "courses": ["Actuarial Science", "Statistics"],
+  "active": true,
+  "address": {
+    "city": "Bogota",
+    "country": "Colombia"
+  }
+}
+\end{lstlisting}
+\end{concept}
+
+\section{Authentication in APIs}
+
+\begin{concept}
+APIs need to know \emph{who} is making a request. Common approaches:
+
+\begin{itemize}[nosep]
+  \item \textbf{API Keys} --- A secret string sent in a header. Simple but coarse-grained.
+  \item \textbf{JWT (JSON Web Tokens)} --- Self-contained tokens encoding user identity. No server-side storage needed.
+  \item \textbf{OAuth 2.0} --- Delegated authorization (``Sign in with Google''). Complex but standard.
+  \item \textbf{Session cookies} --- Server stores session data, client holds a cookie ID. Traditional web apps.
+\end{itemize}
+\end{concept}
+
+\section{API Alternatives to REST}
+
+\begin{versus}{GraphQL}{gRPC}
+  Query language for APIs &
+  Binary protocol using Protocol Buffers \\
+  Client specifies exactly what fields it needs &
+  Strongly typed, auto-generated client/server code \\
+  Single endpoint, flexible queries &
+  Multiple endpoints, like REST but faster \\
+  Good for complex UIs with varied data needs &
+  Good for service-to-service communication \\
+  Facebook (2015) &
+  Google (2016) \\
+\end{versus}
+
+\begin{tip}
+REST is the right default for most projects. Reach for GraphQL when your frontend
+needs highly flexible queries across many resources. Reach for gRPC when you need
+high-performance communication between backend services.
+\end{tip}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}API Versioning Strategies}]
+APIs evolve, but breaking changes hurt consumers. Common strategies:
+
+\begin{itemize}[nosep]
+  \item \textbf{URL versioning}: \texttt{/api/v1/users}, \texttt{/api/v2/users} --- Simple, explicit
+  \item \textbf{Header versioning}: \texttt{Accept: application/vnd.api+json;version=2} --- Cleaner URLs
+  \item \textbf{Query parameter}: \texttt{/api/users?version=2} --- Easy to test
+\end{itemize}
+
+Best practice: version from day one (even if just \texttt{v1}).
+Add new fields freely (backwards compatible). Only bump versions for breaking changes.
+\end{deepdive}

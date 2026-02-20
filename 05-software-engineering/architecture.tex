@@ -1,0 +1,109 @@
+\chapter{Software Architecture}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}The Shape of Your System}]
+\keyterm{Software architecture} is the high-level structure of a system:
+how components are organized, how they communicate, and where the boundaries are.
+
+Good architecture makes change easy. Bad architecture makes every change expensive
+and risky. Architecture decisions are the hardest to reverse.
+\end{concept}
+
+\section{Common Architectures}
+
+\subsection{Monolithic Architecture}
+
+\begin{concept}
+One codebase, one deployment unit, one database.
+Everything runs in a single process.
+
+\textbf{Pros}: Simple to develop, test, deploy, and debug.\\
+\textbf{Cons}: Harder to scale individual parts. One bad deploy affects everything.\\
+\textbf{Best for}: Most startups, small teams, new projects.
+\end{concept}
+
+\subsection{Microservices Architecture}
+
+\begin{concept}
+The application is split into small, independently deployable services.
+Each service owns its data and communicates via APIs or message queues.
+
+\textbf{Pros}: Independent scaling, independent deployment, technology flexibility.\\
+\textbf{Cons}: Network complexity, distributed debugging, data consistency challenges.\\
+\textbf{Best for}: Large teams with clear domain boundaries, high-scale systems.
+\end{concept}
+
+\subsection{Event-Driven Architecture}
+
+\begin{concept}
+Services communicate by publishing and subscribing to events rather than
+making direct API calls. Highly decoupled.
+
+Example: ``OrderPlaced'' event triggers: inventory update, email confirmation,
+analytics recording---each handled by a different service, none aware of the others.
+
+Tools: Apache Kafka, RabbitMQ, AWS EventBridge.
+\end{concept}
+
+\section{The Clean Architecture}
+
+\begin{concept}
+Organize code in concentric layers with a strict dependency rule:
+\textbf{inner layers never depend on outer layers.}
+
+\begin{enumerate}[nosep]
+  \item \textbf{Entities} (innermost): Business rules and domain objects.
+        No framework dependencies.
+  \item \textbf{Use Cases}: Application-specific business logic.
+        Orchestrates entities.
+  \item \textbf{Interface Adapters}: Controllers, presenters, gateways.
+        Converts data between layers.
+  \item \textbf{Frameworks} (outermost): Web framework, database driver, external APIs.
+        Details that can be swapped.
+\end{enumerate}
+
+The benefit: you can change your database, web framework, or external API
+without touching business logic.
+\end{concept}
+
+\section{API Design Principles}
+
+\begin{concept}
+Whether designing internal or external APIs:
+\begin{itemize}[nosep]
+  \item \textbf{Consistency}: Same patterns everywhere (naming, error format, pagination)
+  \item \textbf{Versioning}: Plan for change from day one
+  \item \textbf{Idempotency}: Same request twice produces the same result (critical for payments)
+  \item \textbf{Pagination}: Never return unbounded lists
+  \item \textbf{Rate Limiting}: Protect your service from abuse
+  \item \textbf{Documentation}: OpenAPI/Swagger specs, generated from code
+\end{itemize}
+\end{concept}
+
+\section{Data Flow Patterns}
+
+\begin{concept}
+\begin{itemize}[nosep]
+  \item \textbf{Request-Response}: Client asks, server answers. (HTTP, gRPC)
+  \item \textbf{Pub-Sub}: Publisher sends events, subscribers react. (Kafka, SNS)
+  \item \textbf{Streaming}: Continuous data flow. (WebSockets, Server-Sent Events)
+  \item \textbf{Batch}: Process large datasets on schedule. (ETL pipelines, cron jobs)
+  \item \textbf{CQRS}: Separate read and write models for different optimization. Advanced.
+\end{itemize}
+\end{concept}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}The CAP Theorem}]
+In a distributed system, you can only guarantee two out of three:
+
+\begin{itemize}[nosep]
+  \item \textbf{Consistency}: Every read returns the most recent write
+  \item \textbf{Availability}: Every request receives a response (even if data is stale)
+  \item \textbf{Partition Tolerance}: The system works despite network failures between nodes
+\end{itemize}
+
+Since network partitions always happen in distributed systems, the real choice
+is between \textbf{CP} (consistency, sacrifice availability during partitions---banks, inventory)
+and \textbf{AP} (availability, sacrifice consistency during partitions---social media feeds, DNS).
+
+For actuarial applications: financial data and policy records are CP systems.
+You'd rather show an error than stale account balances.
+\end{deepdive}

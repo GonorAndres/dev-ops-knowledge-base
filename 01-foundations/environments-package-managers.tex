@@ -1,0 +1,151 @@
+\chapter{Environments \& Package Managers}
+
+\begin{concept}[title={$\boldsymbol\star$\hspace{0.5em}The Dependency Problem}]
+No software is built from scratch. Every project depends on \keyterm{libraries}
+(reusable code written by others). A \keyterm{package manager} installs, updates,
+and tracks these dependencies so you don't have to manage them manually.
+
+The challenge: different projects need different versions of the same library.
+\keyterm{Environments} solve this by isolating each project's dependencies.
+\end{concept}
+
+\section{Package Managers by Language}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Language} & \textbf{Manager} & \textbf{Config File} & \textbf{Lock File} \\
+\midrule
+Python     & pip / poetry / uv & requirements.txt / pyproject.toml & poetry.lock \\
+JavaScript & npm / yarn / pnpm  & package.json      & package-lock.json \\
+Go         & go modules         & go.mod            & go.sum \\
+Rust       & cargo              & Cargo.toml        & Cargo.lock \\
+Java       & Maven / Gradle     & pom.xml / build.gradle & --- \\
+System     & apt / yum / brew   & ---               & --- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{concept}
+\textbf{Config file} declares what you want (e.g., ``I need requests version 2.x'').\\
+\textbf{Lock file} records the exact versions that were installed (e.g., ``requests 2.31.0'').\\
+Always commit both to version control. The lock file ensures everyone gets identical versions.
+\end{concept}
+
+\section{Python Environments}
+
+\begin{practical}[title={\texttt{>\_}\hspace{0.5em}Virtual Environments with venv}]
+\begin{lstlisting}[language=bash]
+# Create an isolated environment
+python -m venv .venv
+
+# Activate it (Linux/macOS)
+source .venv/bin/activate
+
+# Now pip installs go into .venv, not globally
+pip install requests flask
+
+# Save dependencies
+pip freeze > requirements.txt
+
+# Reproduce on another machine
+pip install -r requirements.txt
+
+# Deactivate when done
+deactivate
+\end{lstlisting}
+\end{practical}
+
+\begin{tip}
+Modern Python increasingly uses \textbf{uv} (extremely fast) or \textbf{poetry}
+(dependency resolution + virtual environments in one tool). Both are improvements
+over raw pip + venv.
+\end{tip}
+
+\section{JavaScript / Node.js Environments}
+
+\begin{practical}
+\begin{lstlisting}[language=bash]
+# Initialize a new project
+npm init -y
+
+# Install a dependency (goes into node_modules/)
+npm install express
+
+# Install a dev-only dependency
+npm install --save-dev jest
+
+# Install from lock file (exact versions)
+npm ci
+
+# Run a script defined in package.json
+npm run test
+\end{lstlisting}
+\end{practical}
+
+\begin{concept}
+Node.js uses \texttt{node\_modules/} as its environment---each project has its own
+copy of all dependencies. This folder can be enormous (hundreds of MB). Never commit it;
+it's rebuilt from \texttt{package-lock.json}.
+\end{concept}
+
+\section{Semantic Versioning}
+
+\begin{concept}
+Most packages follow \keyterm{Semantic Versioning} (SemVer): \texttt{MAJOR.MINOR.PATCH}
+
+\begin{itemize}[nosep]
+  \item \textbf{MAJOR} (2.0.0) --- Breaking changes. Your code may need updates.
+  \item \textbf{MINOR} (1.3.0) --- New features, backwards compatible.
+  \item \textbf{PATCH} (1.2.5) --- Bug fixes, backwards compatible.
+\end{itemize}
+
+Version specifiers control what gets installed:
+\begin{itemize}[nosep]
+  \item \texttt{\^{}1.2.3} --- Allow minor + patch updates (1.x.x)
+  \item \texttt{\~{}1.2.3} --- Allow patch updates only (1.2.x)
+  \item \texttt{==1.2.3} --- Exact version, no flexibility
+  \item \texttt{>=1.2,<2.0} --- Range constraint
+\end{itemize}
+\end{concept}
+
+\section{Development vs. Production Environments}
+
+\begin{concept}
+Software runs in different \keyterm{environments} throughout its lifecycle:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Environment} & \textbf{Purpose} \\
+\midrule
+Local/Development & Your machine. Fast iteration, debugging tools enabled \\
+Testing/CI        & Automated test runner. Validates code works correctly \\
+Staging           & Mirror of production. Final check before real users \\
+Production        & Where real users interact. Optimized, monitored, secured \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each environment may have different configuration (database URLs, API keys, debug flags).
+These are managed through \textbf{environment variables}, not hardcoded values.
+\end{concept}
+
+\begin{warning}
+The ``it works on my machine'' problem occurs when environments differ.
+Docker (Chapter~\ref{ch:docker}) eliminates this by packaging the entire environment.
+\end{warning}
+
+\begin{deepdive}[title={$\diamondsuit$\hspace{0.5em}Dependency Resolution Is NP-Hard}]
+When you have packages A, B, C each requiring different version ranges of package D,
+the package manager must find a set of versions that satisfies all constraints simultaneously.
+This is a constraint satisfaction problem that is theoretically NP-hard.
+
+In practice, solvers use heuristics and backtracking. This is why:
+\begin{itemize}[nosep]
+  \item Installation can sometimes be slow (solver exploring possibilities)
+  \item You occasionally get ``dependency conflict'' errors (no valid solution exists)
+  \item Lock files are critical (they record a known-good solution)
+  \item Tools like \textbf{uv} and \textbf{pnpm} invest heavily in faster solvers
+\end{itemize}
+\end{deepdive}
