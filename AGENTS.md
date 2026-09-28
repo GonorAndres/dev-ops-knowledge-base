@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -46,7 +46,7 @@ Compiler: `pdflatex` via `latexmk`. Build output goes to `build/`.
 | `master.tex` | **The master book document.** Includes all chapters via `\input{}`. This is the file that gets compiled into the PDF. The book structure (parts, chapter order) is defined here. |
 | `Makefile` | Build system. Wraps `latexmk` with convenient targets (`make master`, `make quick`, `make clean`). |
 | `INDEX.md` | Master markdown index linking every topic to its source `.tex` file. Also tracks completion status and links portfolio projects. The single source of truth for "what's in the book." |
-| `CLAUDE.md` | This file. Project documentation and guidance for Claude Code. |
+| `AGENTS.md` | This file. Project documentation and guidance for Claude Code. |
 | `.gitignore` | Ignores build artifacts, LaTeX temp files, editor files, and `subagents_outputs/`. |
 
 ### `00-overview/` -- Part I: The Big Picture
